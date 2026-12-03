@@ -1,0 +1,39 @@
+# docker-compose dev — serveur Vite avec hot-reload, uniquement pour le développement local.
+#
+# Usage :
+#   docker compose -f docker-compose.dev.yml up --build
+# puis ouvrir http://localhost:5173
+#
+# Différences avec docker-compose.yml (production) :
+#   - sert le code source via `npm run dev` (hot-reload) au lieu du build nginx ;
+#   - monte src/, index.html et les configs en volumes : chaque modification
+#     de fichier apparaît instantanément, sans rebuild ;
+#   - node_modules vit dans un volume anonyme du conteneur (aucun Node sur l'hôte) ;
+#   - port 5173 au lieu de 80, conteneur distinct (nuitinfo-dev) : peut tourner
+#     en même temps que la production.
+#
+# Arrêter : docker compose -f docker-compose.dev.yml down
+
+services:
+  site:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    image: nuitinfo:dev
+    container_name: nuitinfo-dev
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./src:/app/src:ro
+      - ./index.html:/app/index.html:ro
+      - ./vite.config.ts:/app/vite.config.ts:ro
+      - ./tsconfig.json:/app/tsconfig.json:ro
+      # Volume anonyme : garde les dépendances du conteneur sans écraser
+      # celles de l'image par un éventuel node_modules de l'hôte.
+      - /app/node_modules
+    environment:
+      - TZ=Europe/Paris
+
+# Interdits du projet respectés : pas de privileged, network_mode, cap_add,
+# ni montage de docker.sock / /etc / /var/run.
