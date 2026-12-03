@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // Allée menant au tableau : couloir sombre en perspective à un point de fuite,
 // mur du fond éclairé par une lumière rasante et tableau encadré d'or dont la
-// toile évoque un labyrinthe glacé — simple dessin original, sans lien de code
-// avec le jeu lui-même.
+// toile évoque le jeu visé — simple dessin original, sans lien de code avec le
+// jeu lui-même.
+
+withDefaults(defineProps<{ game?: 'maze' | 'roulette' }>(), { game: 'maze' })
 
 // Mini-labyrinthe : tracé original (murs en points, entrée marquée d'or).
 const mazeWalls = [
@@ -95,11 +97,26 @@ const mazeWalls = [
       <rect x="668" y="330" width="264" height="204" fill="#0B0906" opacity="0.55" filter="url(#gallery-blur)" />
       <rect x="680" y="342" width="240" height="180" rx="4" fill="url(#gallery-gold)" />
       <rect x="696" y="358" width="208" height="148" rx="2" fill="url(#gallery-canvas)" />
-      <g fill="none" stroke="#9FC4D8" stroke-width="5" stroke-linecap="square" opacity="0.85">
-        <path v-for="(wall, i) in mazeWalls" :key="`wall-${i}`" :d="wall" />
+      <!-- Variante labyrinthe glacé : murs bleutés, entrée et sortie marquées -->
+      <g v-if="$props.game === 'maze'">
+        <g fill="none" stroke="#9FC4D8" stroke-width="5" stroke-linecap="square" opacity="0.85">
+          <path v-for="(wall, i) in mazeWalls" :key="`wall-${i}`" :d="wall" />
+        </g>
+        <circle cx="760" cy="480" r="6" fill="#E6C684" opacity="0.95" />
+        <circle cx="840" cy="380" r="4" fill="#CFE6F2" opacity="0.7" />
       </g>
-      <circle cx="760" cy="480" r="6" fill="#E6C684" opacity="0.95" />
-      <circle cx="840" cy="380" r="4" fill="#CFE6F2" opacity="0.7" />
+      <!-- Variante roulette : roue linéaire or, moyeu et bille, tracé original -->
+      <g v-else fill="none" stroke="#D4AF6A" stroke-width="5" stroke-linecap="round" opacity="0.9">
+        <circle cx="800" cy="432" r="60" />
+        <circle cx="800" cy="432" r="38" stroke="#B08D57" stroke-width="3.5" />
+        <path
+          d="M800 372 V492 M740 432 H860 M758 390 L842 474 M842 390 L758 474"
+          stroke="#B08D57"
+          stroke-width="3.5"
+        />
+        <circle cx="800" cy="432" r="9" fill="#D4AF6A" stroke="none" />
+        <circle cx="836" cy="400" r="5" fill="#F0D9A6" stroke="none" />
+      </g>
       <rect x="696" y="358" width="208" height="10" fill="#F0D9A6" opacity="0.12" />
     </g>
 
