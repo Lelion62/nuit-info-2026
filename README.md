@@ -64,14 +64,29 @@ Instructions pour lancer le projet à venir.
 
 ```text
 .
+├── AGENT.md              # Règles de collaboration pour les IA
+├── AGENTS.md             # Point d'entrée pour les outils découvrant ce nom
+├── CHARTE_GRAPHIQUE.md   # Identité visuelle et règles d'interface
+├── opencode.jsonc        # Configuration OpenCode (instructions, permissions)
+├── .opencode/
+│   ├── commands/         # Commandes rejouables (/verify, /review-changes)
+│   └── agents/           # Agent de relecture en lecture seule
 ├── README.md
-├── src/            # Code source
-├── docs/           # Documentation
-├── assets/         # Images et ressources
-└── ...
+├── src/                  # Code source (à créer)
+├── docs/                 # Documentation (à créer)
+└── assets/               # Images et ressources (à créer)
 ```
 
 *L'organisation pourra évoluer selon les besoins du projet.*
+
+## Documentation et règles de collaboration
+
+- [`AGENT.md`](AGENT.md) : comportement des IA, Conventional Commits, gestion des branches, règles de commit et de push, exigences de qualité (design, responsive, accessibilité, performances).
+- [`CHARTE_GRAPHIQUE.md`](CHARTE_GRAPHIQUE.md) : direction artistique, palette vérifiée WCAG 2.2 AA, typographie, composants, responsive et performances.
+- [`opencode.jsonc`](opencode.jsonc) : configuration OpenCode V2 versionnée, partagée par tous les collaborateurs.
+- `.opencode/commands/` et `.opencode/agents/` : commandes et agent de relecture partagés.
+
+Aucun commit ni push n'est effectué automatiquement : le développeur conserve toujours le contrôle de l'historique Git.
 
 ## État du projet
 

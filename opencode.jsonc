@@ -1,0 +1,90 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // OpenCode découvre nativement "AGENTS.md" (pluriel). "AGENT.md" est le nom
+  // choisi par l'équipe : on le charge explicitement avec "instructions", avec
+  // la charte graphique. Ces fichiers sont ainsi appliqués à chaque session.
+  "instructions": [
+    "AGENT.md",
+    "CHARTE_GRAPHIQUE.md"
+  ],
+
+  // Règles ordonnées : la DERNIÈRE règle qui correspond gagne.
+  // Les règles générales sont donc placées en premier, les exceptions après.
+  "permissions": [
+    // --- Lecture et découverte : autorisées par défaut ---
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "glob", "resource": "*", "effect": "allow" },
+    { "action": "grep", "resource": "*", "effect": "allow" },
+
+    // --- Écriture : autorisée par défaut, sauf zones protégées ---
+    { "action": "edit", "resource": "*", "effect": "allow" },
+
+    // --- Shell : commandes de dev, tests et build autorisées par défaut ---
+    { "action": "shell", "resource": "*", "effect": "allow" },
+
+    // --- Protections des fichiers sensibles (après le "allow" général) ---
+    // On rétablit explicitement la protection des fichiers .env, sinon le
+    // "read: *" ci-dessus écraserait la règle de base d'OpenCode.
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "read", "resource": "*.env.*", "effect": "ask" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "read", "resource": ".git/**", "effect": "deny" },
+    { "action": "edit", "resource": ".git/**", "effect": "deny" },
+
+    // La configuration partagée affecte tous les collaborateurs : validation.
+    { "action": "edit", "resource": "opencode.jsonc", "effect": "ask" },
+    { "action": "edit", "resource": ".opencode/**", "effect": "ask" },
+
+    // Accès hors du projet (ressources externes) : validation explicite.
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+
+    // --- Git : lecture autorisée, opérations sur l'historique protégées ---
+    { "action": "shell", "resource": "git commit *", "effect": "ask" },
+    { "action": "shell", "resource": "git push", "effect": "deny" },
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "git merge *", "effect": "ask" },
+    { "action": "shell", "resource": "git rebase *", "effect": "ask" },
+    { "action": "shell", "resource": "git cherry-pick *", "effect": "ask" },
+    { "action": "shell", "resource": "git branch -d *", "effect": "ask" },
+    { "action": "shell", "resource": "git branch -D*", "effect": "deny" },
+    { "action": "shell", "resource": "git branch -f main *", "effect": "deny" },
+    { "action": "shell", "resource": "git checkout main *", "effect": "deny" },
+    { "action": "shell", "resource": "git checkout -B main *", "effect": "deny" },
+    { "action": "shell", "resource": "git switch main *", "effect": "deny" },
+    { "action": "shell", "resource": "git reset --hard*", "effect": "deny" },
+    { "action": "shell", "resource": "git clean -f*", "effect": "deny" },
+    { "action": "shell", "resource": "git restore *", "effect": "ask" },
+    { "action": "shell", "resource": "git stash drop *", "effect": "ask" },
+    { "action": "shell", "resource": "git stash clear *", "effect": "deny" },
+    { "action": "shell", "resource": "git config --global *", "effect": "ask" },
+
+    // --- Système et suppressions récursives : confirmation ---
+    { "action": "shell", "resource": "sudo*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -r*", "effect": "ask" },
+    { "action": "shell", "resource": "rmdir *", "effect": "ask" },
+
+    // --- Ressources externes : confirmation avant publication/déploiement ---
+    { "action": "shell", "resource": "npm publish *", "effect": "ask" },
+    { "action": "shell", "resource": "pnpm publish *", "effect": "ask" },
+    { "action": "shell", "resource": "yarn publish *", "effect": "ask" },
+    { "action": "shell", "resource": "docker push *", "effect": "ask" },
+    { "action": "shell", "resource": "kubectl apply *", "effect": "ask" },
+    { "action": "shell", "resource": "terraform apply *", "effect": "ask" },
+    { "action": "shell", "resource": "scp *", "effect": "ask" },
+    { "action": "shell", "resource": "rsync *", "effect": "ask" }
+  ],
+
+  // Politiques "dures" : un "deny" ici ne peut jamais être contourné par une
+  // approbation sauvegardée ("Allow always"). Réservé aux actions irréversibles.
+  "policies": [
+    { "action": "tool.use", "resource": "shell:git push", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git reset --hard*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git clean -f*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git branch -D*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git switch main *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git checkout main *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:sudo*", "effect": "deny" }
+  ]
+}
