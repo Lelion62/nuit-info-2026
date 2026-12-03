@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref } from 'vue'
+import HallExhibits from './HallExhibits.vue'
 import IceMazeGame from './IceMazeGame.vue'
 import MuseumHallArt from './scenes/MuseumHallArt.vue'
 
@@ -9,10 +10,7 @@ type HallPath = {
   position: 'ground' | 'right'
 }
 
-const paths: HallPath[] = [
-  { id: 'ground', label: 'Rez-de-chaussée', position: 'ground' },
-  { id: 'right', label: 'Escalier de droite', position: 'right' },
-]
+const paths: HallPath[] = [{ id: 'right', label: 'Escalier de droite', position: 'right' }]
 
 const message = ref('')
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -20,6 +18,22 @@ let timer: ReturnType<typeof setTimeout> | undefined
 const immersive = ref(false)
 const overlay = ref<HTMLElement | null>(null)
 const mazeTrigger = ref<HTMLButtonElement | null>(null)
+
+const exhibitsOpen = ref(false)
+const exhibitsTrigger = ref<HTMLButtonElement | null>(null)
+
+function openExhibits() {
+  exhibitsOpen.value = true
+  document.body.classList.add('is-immersive')
+}
+
+async function closeExhibits() {
+  if (!exhibitsOpen.value) return
+  exhibitsOpen.value = false
+  document.body.classList.remove('is-immersive')
+  await nextTick()
+  exhibitsTrigger.value?.focus({ preventScroll: true })
+}
 
 function choosePath(label: string) {
   message.value = `${label} : bientôt disponible.`
@@ -89,7 +103,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="hall" :class="{ 'is-entering': immersive }" :inert="immersive">
+  <div class="hall" :class="{ 'is-entering': immersive }" :inert="immersive || exhibitsOpen">
     <MuseumHallArt />
     <div class="scene__veil scene__veil--soft" aria-hidden="true"></div>
 
@@ -109,6 +123,16 @@ onBeforeUnmount(() => {
     </button>
 
     <button
+      ref="exhibitsTrigger"
+      class="path path--ground"
+      type="button"
+      aria-haspopup="dialog"
+      @click="openExhibits"
+    >
+      <span class="path__label">Rez-de-chaussée</span>
+    </button>
+
+    <button
       v-for="path in paths"
       :key="path.id"
       class="path"
@@ -123,6 +147,8 @@ onBeforeUnmount(() => {
   </div>
 
   <Teleport to="body">
+    <HallExhibits v-if="exhibitsOpen" @close="closeExhibits" />
+
     <div
       v-if="immersive"
       ref="overlay"
