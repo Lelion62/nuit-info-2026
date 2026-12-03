@@ -1,31 +1,31 @@
 # docker-compose local — adaptation du compose de l'hébergeur.
 #
+# Les commandes npm (npm ci, npm run build) s'exécutent DANS le conteneur
+# grâce au Dockerfile multi-stage : aucun npm n'est nécessaire sur l'hôte.
+#
 # Différences volontaires par rapport à la production :
 #   - pas de labels Caddy (pas de reverse proxy en local) ;
 #   - pas de cgroup_parent (unité systemd propre à l'hébergeur) ;
-#   - réseau local bridge au lieu du réseau externe hosting_web ;
+#   - réseau bridge local au lieu du réseau externe hosting_web ;
 #   - port 80 publié sur localhost ;
-#   - les fichiers servis sont le build local `dist/`.
+#   - image construite depuis le dépôt au lieu du volume /srv/hosting.
 #
 # Contraintes conservées : container_name (relié au dashboard de l'hébergeur),
-# restart, TZ Europe/Paris, montage en lecture seule.
+# restart, TZ Europe/Paris.
 # Interdits toujours respectés : privileged, network_mode, cap_add,
 # montages docker.sock / /etc / /var/run.
 #
 # Usage :
-#   npm install
-#   npm run build
-#   docker compose up -d
+#   docker compose up -d --build
 
 services:
   site:
-    image: nginx:alpine
+    build: .
+    image: nuitinfo:local
     container_name: nuitinfo
     restart: unless-stopped
     ports:
       - "80:80"
-    volumes:
-      - ./dist:/usr/share/nginx/html:ro
     environment:
       - TZ=Europe/Paris
     networks:
