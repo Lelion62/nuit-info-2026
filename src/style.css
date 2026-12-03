@@ -3,7 +3,6 @@
   --ivory: #f7f4ec;
   --gold: #d4af6a;
   --gold-deep: #b08d57;
-  --bronze: #7a5a2e;
   --wine: #6e2a3a;
   --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --font-body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -17,6 +16,22 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior: none;
+  overscroll-behavior-y: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+body {
+  overscroll-behavior: none;
+  overscroll-behavior-y: none;
 }
 
 body {
@@ -31,18 +46,56 @@ button {
   font: inherit;
 }
 
-.scene,
-.hall-section {
-  position: relative;
-  width: 100%;
+/* Trajet : la page défile, la scène reste fixe et "avance" dans le musée */
+.experience {
+  height: 220svh;
+}
+
+.experience__stage {
+  position: sticky;
+  top: 0;
   height: 100svh;
   min-height: 560px;
   overflow: hidden;
+  background: var(--ink);
 }
 
+.scene-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+}
+
+.scene-layer[inert] {
+  pointer-events: none;
+}
+
+.scene-layer--exterior {
+  transform: scale(calc(1 + var(--p) * 0.85));
+  transform-origin: 50% 62%;
+  opacity: calc(1 - var(--p) * 1.35);
+}
+
+.scene-layer--hall {
+  opacity: calc((var(--p) - 0.3) / 0.7);
+  transform: scale(calc(1.25 - var(--p) * 0.25));
+}
+
+.experience__veil {
+  position: absolute;
+  inset: 0;
+  background: #0b0a09;
+  opacity: calc(var(--veil) * 0.3);
+  pointer-events: none;
+}
+
+.scene,
 .hall {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 
 .scene > svg,
@@ -122,57 +175,43 @@ h2 {
   opacity: 0.9;
 }
 
-/* Portes cliquables : vraies cibles accessibles */
-.door {
+/* Zones de clic dessinées dans le même espace SVG que la façade */
+.door-hits {
   position: absolute;
+  inset: 0;
   z-index: 3;
-  top: 62%;
-  width: 7.5%;
-  height: 18%;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 2px;
-  background: rgba(212, 175, 106, 0.02);
+  width: 100%;
+  height: 100%;
+}
+
+.door-hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 3;
   cursor: pointer;
-  transition: background-color 200ms ease, border-color 200ms ease;
+  transition: fill 200ms ease, stroke 200ms ease;
 }
 
-.door--left {
-  left: 42.5%;
+.door-hit:hover,
+.door-hit:focus-visible {
+  fill: rgba(212, 175, 106, 0.16);
+  stroke: var(--gold);
+  outline: none;
 }
 
-.door--right {
-  left: 50%;
-}
-
-.door:hover,
-.door:focus-visible {
-  background: rgba(212, 175, 106, 0.14);
-  border-color: var(--gold);
-}
-
-.door:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 3px;
-}
-
-.door__hint {
-  position: absolute;
-  bottom: -34px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: var(--gold);
-  font-size: 0.75rem;
+.door-hint {
+  fill: var(--gold);
+  font-family: var(--font-body);
+  font-size: 18px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
+  letter-spacing: 3px;
   opacity: 0;
+  pointer-events: none;
   transition: opacity 200ms ease;
 }
 
-.door:hover .door__hint,
-.door:focus-visible .door__hint {
+.door-hits:hover .door-hint,
+.door-hits:focus-within .door-hint {
   opacity: 1;
 }
 
@@ -198,20 +237,22 @@ h2 {
   font-size: 1.25rem;
 }
 
-/* Hall : les trois chemins */
-.hall > svg {
-  opacity: 0.86;
-  transform: scale(1.04);
-  transition: opacity 1200ms ease, transform 1200ms ease;
-}
-
-.hall-section.is-entered .hall > svg {
-  opacity: 1;
-  transform: scale(1);
-}
-
 .scene__copy--hall {
   top: 8%;
+}
+
+@keyframes hall-breathe {
+  0%,
+  100% {
+    opacity: 0.82;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.hall-breathe {
+  animation: hall-breathe 7s ease-in-out infinite;
 }
 
 .path {
@@ -224,7 +265,7 @@ h2 {
   background: rgba(28, 26, 23, 0.78);
   color: var(--ivory);
   cursor: pointer;
-  transition: background-color 200ms ease, color 200ms ease, transform 200ms ease;
+  transition: background-color 200ms ease, color 200ms ease;
 }
 
 .path:hover,
@@ -294,18 +335,6 @@ h2 {
     font-size: 1rem;
   }
 
-  .door {
-    width: 24%;
-  }
-
-  .door--left {
-    left: 26%;
-  }
-
-  .door--right {
-    left: 50%;
-  }
-
   .path {
     padding: 8px 12px;
   }
@@ -340,6 +369,19 @@ h2 {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .scene-layer--exterior,
+  .scene-layer--hall {
+    transform: none;
+  }
+
+  .hall-breathe {
+    animation: none;
+  }
+
+  .experience__veil {
+    opacity: 0;
   }
 
   *,
