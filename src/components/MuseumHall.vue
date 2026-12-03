@@ -20,6 +20,44 @@ let timer: ReturnType<typeof setTimeout> | undefined
 const immersive = ref(false)
 const overlay = ref<HTMLElement | null>(null)
 const mazeTrigger = ref<HTMLButtonElement | null>(null)
+const hallEl = ref<HTMLElement | null>(null)
+
+// Géométrie de la scène : le SVG du hall est recadré avec preserveAspectRatio
+// "xMidYMid slice". On calcule donc la cible du zoom à partir de sa taille
+// réelle pour que l'escalier gauche reste cadré quel que soit le format.
+const HALL_VIEW_BOX = { width: 1600, height: 900 }
+const HALL_ZOOM = { scale: 3.4, x: 354, y: 800 }
+
+function prepareHallZoom() {
+  const svg = hallEl.value?.querySelector('svg')
+  if (!svg) return
+
+  const rect = svg.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+
+  const scale = Math.max(rect.width / HALL_VIEW_BOX.width, rect.height / HALL_VIEW_BOX.height)
+  const offsetX = (rect.width - HALL_VIEW_BOX.width * scale) / 2
+  const offsetY = (rect.height - HALL_VIEW_BOX.height * scale) / 2
+
+  // Demi-fenêtre visible après agrandissement, exprimée en unités du viewBox :
+  // évite de viser une zone vide quand le SVG est rogné sur petit écran.
+  const halfWidth = rect.width / (2 * HALL_ZOOM.scale * scale)
+  const halfHeight = rect.height / (2 * HALL_ZOOM.scale * scale)
+  const clamp = (value: number, min: number, max: number) =>
+    max > min ? Math.min(max, Math.max(min, value)) : (min + max) / 2
+
+  const vx = clamp(HALL_ZOOM.x, -offsetX / scale + halfWidth, (rect.width - offsetX) / scale - halfWidth)
+  const vy = clamp(HALL_ZOOM.y, -offsetY / scale + halfHeight, (rect.height - offsetY) / scale - halfHeight)
+
+  const px = offsetX + vx * scale
+  const py = offsetY + vy * scale
+  const tx = HALL_ZOOM.scale * (rect.width / 2 - px)
+  const ty = HALL_ZOOM.scale * (rect.height / 2 - py)
+
+  svg.style.setProperty('--hall-zoom-tx', `${tx.toFixed(1)}px`)
+  svg.style.setProperty('--hall-zoom-ty', `${ty.toFixed(1)}px`)
+  svg.style.setProperty('--hall-zoom-scale', String(HALL_ZOOM.scale))
+}
 
 function choosePath(label: string) {
   message.value = `${label} : bientôt disponible.`
@@ -29,9 +67,20 @@ function choosePath(label: string) {
   }, 4000)
 }
 
+function setBackgroundInert(inert: boolean) {
+  // L'overlay est téléporté dans <body> : rendre toute l'application
+  // inerte garantit que l'arrière-plan reste hors de l'arbre d'accessibilité.
+  const app = document.getElementById('app')
+  if (!app) return
+  if (inert) app.setAttribute('inert', '')
+  else app.removeAttribute('inert')
+}
+
 async function openMaze() {
+  prepareHallZoom()
   immersive.value = true
   document.body.classList.add('is-immersive')
+  setBackgroundInert(true)
 
   await nextTick()
   const canvas = overlay.value?.querySelector<HTMLCanvasElement>('.js-canvas')
@@ -44,6 +93,7 @@ async function closeMaze() {
 
   immersive.value = false
   document.body.classList.remove('is-immersive')
+  setBackgroundInert(false)
 
   await nextTick()
   mazeTrigger.value?.focus({ preventScroll: true })
@@ -62,7 +112,7 @@ function onOverlayKeydown(event: KeyboardEvent) {
     overlay.value.querySelectorAll<HTMLElement>(
       'button:not([disabled]), [href], canvas[tabindex], input, select, textarea, [tabindex]:not([tabindex="-1"])',
     ),
-  ).filter((element) => element.offsetParent !== null)
+  ).filter((element) => element.offsetParent !== null && !element.closest('[inert]'))
 
   if (!focusables.length) {
     event.preventDefault()
@@ -85,11 +135,12 @@ function onOverlayKeydown(event: KeyboardEvent) {
 onBeforeUnmount(() => {
   if (timer) clearTimeout(timer)
   document.body.classList.remove('is-immersive')
+  setBackgroundInert(false)
 })
 </script>
 
 <template>
-  <div class="hall" :class="{ 'is-entering': immersive }" :inert="immersive">
+  <div ref="hallEl" class="hall" :class="{ 'is-entering': immersive }" :inert="immersive">
     <MuseumHallArt />
     <div class="scene__veil scene__veil--soft" aria-hidden="true"></div>
 

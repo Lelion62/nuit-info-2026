@@ -337,6 +337,21 @@ h2 {
   }
 }
 
+/* Très petits écrans : les deux escaliers doivent rester séparés. */
+@media (max-width: 360px) {
+  .path {
+    padding: 8px;
+  }
+
+  .path--left {
+    left: 2%;
+  }
+
+  .path--right {
+    right: 2%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -357,10 +372,11 @@ h2 {
   transition-duration: 1100ms;
 }
 
-/* Le bas de l'escalier gauche (22 % ; 88 %) est amené au centre
-   de l'écran pendant le zoom. */
+/* Le point de visée est calculé en JS d'après la géométrie réelle du SVG
+   (voir MuseumHall.vue) ; les valeurs de repli valent pour un écran 16:9. */
 .hall-section .hall.is-entering > svg {
-  transform: translate(95%, -129%) scale(3.4);
+  transform: translate(var(--hall-zoom-tx, 95%), var(--hall-zoom-ty, -129%))
+    scale(var(--hall-zoom-scale, 3.4));
 }
 
 .hall.is-entering .scene__copy,

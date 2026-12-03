@@ -9,29 +9,55 @@
   --im-ink: #1C1A17;
   --im-text: #33302B;
   --im-muted: #5A554C;
-  --im-gold: #B08D57;
-  --im-gold-light: #D4AF6A;
   --im-bronze: #7A5A2E;
-  --im-bronze-dark: #4E3A18;
-  --im-bordeaux: #6E2A3A;
   --im-line: #D8CDB8;
   --im-line-strong: #8E8068;
   --im-shadow-subtle: 0 1px 2px rgba(28, 26, 23, 0.06);
   --im-shadow-raised: 0 12px 32px rgba(28, 26, 23, 0.10);
   --im-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  /* Épaisseur du cadre de glace qui entoure le panneau. */
+  --im-frame: clamp(12px, 1.8vw, 17px);
   position: relative;
   width: 100%;
   max-width: 1100px;
   margin-inline: auto;
-  padding: clamp(12px, 2vw, 24px);
+  padding: clamp(18px, 2.6vw, 28px);
   border: 1px solid var(--im-line);
   border-radius: 4px;
   background: var(--im-ivory);
   box-shadow: var(--im-shadow-subtle);
   color: var(--im-text);
   font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  line-height: 1.5;
+  font-size: 1rem;
+  line-height: 1.7;
   overflow-wrap: anywhere;
+}
+
+/* Cadre de tableau en glace : anneau en dégradés de glace (reflets,
+   givre, relief), découpé au masque pour ne laisser que la bordure.
+   Purement décoratif : pointer-events none, ignoré des lecteurs d'écran. */
+.im::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  padding: var(--im-frame);
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.6) 0 14%, rgba(255, 255, 255, 0) 34%),
+    linear-gradient(295deg, rgba(255, 255, 255, 0.46) 0 10%, rgba(255, 255, 255, 0) 26%),
+    repeating-linear-gradient(62deg, rgba(255, 255, 255, 0.16) 0 2px, rgba(255, 255, 255, 0) 2px 7px),
+    repeating-linear-gradient(118deg, rgba(255, 255, 255, 0.08) 0 1px, rgba(255, 255, 255, 0) 1px 9px),
+    linear-gradient(165deg, #E7F4F9 0%, #C6E2EC 24%, #A9CFDE 46%, #BFDDE8 64%, #D8ECF3 84%, #C3E1EC 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.7),
+    inset 0 0 0 3px rgba(255, 255, 255, 0.4),
+    inset 0 0 0 4px rgba(103, 157, 175, 0.3),
+    0 0 0 1px rgba(103, 157, 175, 0.4);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 .im *,
@@ -54,22 +80,34 @@
 
 .im__eyebrow {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   color: var(--im-bronze);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.12em;
+  line-height: 1.4;
   text-transform: uppercase;
+}
+
+.im__eyebrow::before {
+  content: "";
+  display: inline-block;
+  width: 32px;
+  height: 1px;
+  margin-right: 10px;
+  vertical-align: middle;
+  background: currentColor;
+  opacity: 0.65;
 }
 
 .im__title {
   margin: 0;
   color: var(--im-ink);
   font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  font-size: clamp(1.7rem, 3.4vw, 2.6rem);
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
   font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  line-height: 1.2;
+  letter-spacing: 0;
 }
 
 .im__stats {
@@ -94,29 +132,30 @@
 .im__stat-label {
   grid-column: 2;
   color: var(--im-muted);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.12em;
+  line-height: 1.4;
   text-transform: uppercase;
 }
 
 .im__stat strong {
   grid-column: 2;
   color: var(--im-ink);
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.im__stat--pickaxe {
+.im__stat--boost {
   grid-template-columns: 24px auto;
   padding-left: 14px;
   border-left: 1px solid var(--im-line);
 }
 
-.im__stat--pickaxe .im__stat-label,
-.im__stat--pickaxe strong { grid-column: 2; }
+.im__stat--boost .im__stat-label,
+.im__stat--boost strong { grid-column: 2; }
 
 .im__stat-icon {
   grid-row: 1 / span 2;
@@ -126,20 +165,68 @@
   transition: color 150ms var(--im-ease), transform 150ms var(--im-ease);
 }
 
-.im__stat--pickaxe.is-active .im__stat-icon { color: var(--im-bronze); }
-.im__stat--pickaxe.is-active strong { color: var(--im-bronze); }
-.im__stat--pickaxe.is-gained .im__stat-icon { transform: translateY(-2px) rotate(-8deg); }
+.im__stat--boost.is-active .im__stat-icon { color: var(--im-bronze); }
+.im__stat--boost.is-active strong { color: var(--im-bronze); }
+.im__stat--boost.is-gained .im__stat-icon { transform: translateY(-2px) rotate(-8deg); }
+
+/* Réserve de coups : bordeaux quand elle devient critique. */
+.im__stat--reserve.is-low strong { color: #6E2A3A; }
+.im__stat--reserve.is-gained strong { color: var(--im-bronze); }
+
+/* Sélecteur de difficulté et bouton de relance. */
+.im__header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+
+.im__difficulty {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 150px;
+}
+
+.im__difficulty-label {
+  color: var(--im-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.im__select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--im-line-strong);
+  border-radius: 2px;
+  background: var(--im-surface);
+  color: var(--im-text);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: border-color 150ms var(--im-ease);
+}
+
+.im__select:hover { border-color: var(--im-bronze); }
+
+.im__select:focus-visible {
+  outline: 2px solid var(--im-bronze);
+  outline-offset: 3px;
+}
 
 .im__restart,
 .im__overlay-button {
   min-height: 44px;
-  padding: 0 20px;
+  padding: 0 24px;
   border: 1px solid var(--im-ink);
   border-radius: 2px;
   background: var(--im-ink);
   color: var(--im-ivory);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   cursor: pointer;
@@ -149,8 +236,28 @@
 .im__restart:hover,
 .im__overlay-button:hover { background: #2F2B25; }
 
+/* Bouton secondaire de la charte : transparent, filet bronze. */
+.im__overlay-secondary {
+  min-height: 44px;
+  padding: 0 24px;
+  border: 1px solid var(--im-bronze);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--im-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 150ms var(--im-ease), color 150ms var(--im-ease);
+}
+
+.im__overlay-secondary:hover { background: var(--im-stone); }
+
 .im__restart:focus-visible,
 .im__overlay-button:focus-visible,
+.im__overlay-secondary:focus-visible,
+.im__choice:focus-visible,
 .im__pad:focus-visible,
 .im__canvas:focus-visible {
   outline: 2px solid var(--im-bronze);
@@ -162,7 +269,7 @@
   padding: clamp(6px, 1.4vw, 12px);
   border: 1px solid var(--im-line);
   border-radius: 4px;
-  background: #DCEFF5;
+  background: var(--im-stone);
   overflow: hidden;
 }
 
@@ -185,7 +292,8 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(28, 26, 23, 0.52);
+  overflow-y: auto;
+  background: rgba(28, 26, 23, 0.72);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -199,7 +307,7 @@
 }
 
 .im__overlay-card {
-  width: min(100%, 420px);
+  width: min(100%, 560px);
   padding: clamp(20px, 4vw, 32px);
   border: 1px solid var(--im-line);
   border-radius: 8px;
@@ -208,12 +316,17 @@
   text-align: center;
 }
 
+/* La carte reçoit le focus par programmation (fenêtre sans bouton) :
+   ce n'est pas un contrôle interactif, pas d'anneau visible. */
+.im__overlay-card:focus { outline: none; }
+
 .im__overlay-kicker {
   margin: 0 0 8px;
   color: var(--im-bronze);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
   text-transform: uppercase;
 }
 
@@ -221,16 +334,163 @@
   margin: 0 0 8px;
   color: var(--im-ink);
   font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  font-size: clamp(1.7rem, 4vw, 2.4rem);
+  font-size: clamp(1.5rem, 4vw, 2rem);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 
 .im__overlay-text {
   margin: 0 auto 20px;
-  max-width: 34ch;
+  max-width: 46ch;
   color: var(--im-muted);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+/* Cartes de difficulté de l'écran d'accueil. */
+.im__choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  text-align: left;
+}
+
+.im__choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 44px;
+  padding: 20px 16px;
+  border: 1px solid var(--im-line);
+  border-radius: 4px;
+  background: var(--im-ivory);
+  color: var(--im-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 150ms var(--im-ease),
+    background-color 150ms var(--im-ease),
+    box-shadow 150ms var(--im-ease),
+    transform 150ms var(--im-ease);
+}
+
+.im__choice:hover {
+  border-color: var(--im-bronze);
+  background: var(--im-stone);
+  box-shadow: var(--im-shadow-raised);
+  transform: translateY(-2px);
+}
+
+.im__choice.is-current { border-color: var(--im-bronze); }
+
+.im__choice-name {
+  color: var(--im-ink);
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.im__choice-desc {
+  color: var(--im-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.im__choice-meta {
+  margin-top: auto;
+  padding-top: 4px;
+  color: var(--im-bronze);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+/* Fenêtre de fin : bilan, étoiles et actions. */
+.im__result {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+}
+
+.im__result-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--im-line);
+  border-radius: 4px;
+  background: var(--im-ivory);
+  text-align: left;
+}
+
+.im__result-list div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.im__result-list dt {
+  color: var(--im-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.im__result-list dd {
+  margin: 0;
+  color: var(--im-ink);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.im__rating {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.im__stars {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.im__star {
+  width: 32px;
+  height: 32px;
+  color: var(--im-line-strong);
+}
+
+.im__star.is-earned {
+  color: var(--im-bronze);
+  fill: currentColor;
+}
+
+.im__rating-label {
+  margin: 0;
+  color: var(--im-ink);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.im__overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 16px;
+  margin-top: 4px;
 }
 
 .im__footer {
@@ -238,19 +498,70 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 24px;
-  padding-top: 14px;
+  gap: 16px 24px;
+  padding-top: 16px;
 }
 
 .im__help {
   flex: 1 1 300px;
+  max-width: 68ch;
   margin: 0;
   color: var(--im-muted);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   line-height: 1.6;
 }
 
 .im__help strong { color: var(--im-text); font-weight: 600; }
+.im__legend strong { color: var(--im-text); font-weight: 600; }
+
+/* Légende : formes + libellés, jamais la couleur seule. */
+.im__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 16px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--im-line);
+  list-style: none;
+  color: var(--im-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.im__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.im__legend-swatch {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 1px solid var(--im-line-strong);
+  border-radius: 2px;
+}
+
+.im__legend-swatch--break {
+  background:
+    linear-gradient(45deg, transparent 46%, rgba(47, 103, 124, 0.9) 47%, rgba(47, 103, 124, 0.9) 53%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, rgba(47, 103, 124, 0.5) 47%, rgba(47, 103, 124, 0.5) 53%, transparent 54%),
+    #D6EEF5;
+}
+
+.im__legend-swatch--fragile {
+  background: radial-gradient(circle at 50% 50%, #0B2431 0 30%, #3C7288 32% 44%, #E4F3F8 46%);
+}
+
+/* Poisson (charge de casse) et crustacé (coups bonus). */
+.im__legend-swatch--fish {
+  background: radial-gradient(circle at 62% 42%, #F3DFAE 0 22%, #B08D57 24% 60%, #7A5A2E 62%);
+}
+
+.im__legend-swatch--crustacean {
+  background: radial-gradient(circle at 62% 40%, #8E3A4E 0 30%, #6E2A3A 32%);
+}
 
 .im__touch {
   display: none;
@@ -275,7 +586,7 @@
   height: 44px;
   padding: 0;
   border: 1px solid var(--im-line-strong);
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--im-surface);
   color: var(--im-ink);
   font: inherit;
@@ -299,12 +610,12 @@
 
 .im__pad--break {
   width: auto;
-  min-width: 84px;
-  padding: 0 14px;
+  min-width: 92px;
+  padding: 0 16px;
   border-color: var(--im-bronze);
   color: var(--im-bronze);
   font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -330,8 +641,17 @@
   .im__header { gap: 12px; }
   .im__stats { gap: 6px 12px; }
   .im__stat { min-width: 56px; }
-  .im__stat--pickaxe { padding-left: 10px; }
+  .im__stat--boost { padding-left: 10px; }
+  .im__header-controls {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .im__difficulty { min-width: 0; }
   .im__restart { width: 100%; }
+  .im__choices { grid-template-columns: 1fr; }
+  .im__overlay-actions .im__overlay-button,
+  .im__overlay-actions .im__overlay-secondary { width: 100%; }
   .im__footer { flex-direction: column; align-items: stretch; }
   .im__touch { justify-content: space-between; }
 }
@@ -348,11 +668,10 @@
 }
 
 /* ============================================================
-   Intégration dans le hall : cadre sombre, plateau clair.
+   Intégration dans le hall : cadre de glace, panneau ivoire.
    ============================================================ */
 .im--embedded {
   max-width: 1120px;
-  border-color: rgba(212, 175, 106, 0.6);
   box-shadow: 0 32px 90px rgba(0, 0, 0, 0.5);
 }
 
@@ -362,13 +681,13 @@
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 18px;
+  padding: 0 24px;
   border: 1px solid var(--im-bronze);
   border-radius: 2px;
   background: transparent;
   color: var(--im-bronze);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   cursor: pointer;
