@@ -129,6 +129,98 @@ button {
   );
 }
 
+/* ============================================================
+   Avant-plan urbain : trottoir, parking, arbres, lampadaires
+   ============================================================ */
+.street-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  /* Parallaxe avant : la rue descend et grossit plus vite que la façade */
+  transform: translateY(calc(var(--p) * 22%)) scale(calc(1 + var(--p) * 0.35));
+  opacity: calc(1 - var(--p) * 1.8);
+}
+
+.street-tree,
+.street-lamp {
+  pointer-events: auto;
+}
+
+.street-tree__crown {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.street-tree__rim,
+.street-lamp__halo,
+.street-lamp__pool {
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.street-lamp__halo {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+/* Survol décoratif : le lampadaire s'intensifie, le feuillage s'éclaire */
+.street-tree:hover .street-tree__rim {
+  opacity: 0.4;
+}
+
+.street-lamp:hover .street-lamp__halo {
+  transform: scale(1.12);
+}
+
+.street-lamp:hover .street-lamp__pool {
+  opacity: 0.78;
+}
+
+@keyframes street-sway {
+  from {
+    transform: rotate(-0.8deg);
+  }
+  to {
+    transform: rotate(0.8deg);
+  }
+}
+
+@keyframes street-pulse {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes facade-twinkle {
+  0%,
+  100% {
+    opacity: calc(var(--o, 0.6) * 0.45);
+  }
+  50% {
+    opacity: var(--o, 0.6);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .street-tree__crown {
+    animation: street-sway 8s ease-in-out infinite alternate;
+  }
+
+  .street-lamp__halo {
+    animation: street-pulse 7s ease-in-out infinite;
+  }
+
+  .facade-star--twinkle {
+    animation: facade-twinkle 6s ease-in-out infinite;
+  }
+}
+
 .scene__copy {
   position: absolute;
   z-index: 2;
@@ -164,15 +256,6 @@ h1 {
 
 h2 {
   font-size: clamp(2rem, 5vw, 3.25rem);
-}
-
-.scene__lead {
-  margin: 0 auto;
-  max-width: 42ch;
-  color: var(--ivory);
-  font-size: clamp(1rem, 2vw, 1.25rem);
-  line-height: 1.6;
-  opacity: 0.9;
 }
 
 /* Zones de clic dessinées dans le même espace SVG que la façade */
@@ -334,10 +417,6 @@ h2 {
     font-size: clamp(2.5rem, 12vw, 3.5rem);
   }
 
-  .scene__lead {
-    font-size: 1rem;
-  }
-
   .path {
     padding: 8px 12px;
   }
@@ -375,7 +454,8 @@ h2 {
   }
 
   .scene-layer--exterior,
-  .scene-layer--hall {
+  .scene-layer--hall,
+  .street-art {
     transform: none;
   }
 
