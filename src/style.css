@@ -237,8 +237,11 @@ h2 {
   font-size: 1.25rem;
 }
 
-.scene__copy--hall {
-  top: 8%;
+/* Hall : les chemins */
+.hall > svg {
+  opacity: 0.86;
+  transform: scale(1.04);
+  transition: opacity 1200ms ease, transform 1200ms ease;
 }
 
 @keyframes hall-breathe {
@@ -389,5 +392,83 @@ h2 {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   Escalier gauche : zoom d'entrée et jeu intégré
+   ============================================================ */
+.hall.is-entering > svg {
+  transition-duration: 1100ms;
+}
+
+/* Le bas de l'escalier gauche (22 % ; 88 %) est amené au centre
+   de l'écran pendant le zoom. */
+.hall-section .hall.is-entering > svg {
+  transform: translate(95%, -129%) scale(3.4);
+}
+
+.hall.is-entering .scene__copy,
+.hall.is-entering .scene__veil,
+.hall.is-entering .path {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.hall-immersive {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow-y: auto;
+  padding: clamp(12px, 3vw, 32px);
+  background: transparent;
+}
+
+.hall-immersive__veil {
+  position: fixed;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  animation: hall-veil-in 650ms 420ms ease forwards;
+}
+
+.hall-immersive__game {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  opacity: 0;
+  transform: translateY(12px) scale(0.96);
+  animation: hall-game-in 650ms 620ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+@keyframes hall-veil-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hall-game-in {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+body.is-immersive {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hall-section .hall.is-entering > svg {
+    transition-duration: 0.01ms;
+  }
+
+  .hall-immersive__veil,
+  .hall-immersive__game {
+    animation-delay: 0ms;
+    animation-duration: 0.01ms;
   }
 }
