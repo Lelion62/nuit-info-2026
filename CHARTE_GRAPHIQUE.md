@@ -292,7 +292,21 @@ Ces deux polices sont librement utilisables, distribuables et accessibles. Ne pa
 
 ---
 
-## 9. À ne pas faire
+## 9. Scène d'introduction (déclinaison sombre)
+
+La page d'accueil est volontairement plus immersive que le reste du site : elle utilise une **déclinaison sombre** de la charte, validée pour ce projet.
+
+- **Extérieur :** façade néoclassique originale de nuit, pierre sombre `#393329` / `#6B6152`, ciel `#0B0D12` → `#1C1A17`, portes centrales éclairées en or `#D4AF6A`, bannières bordeaux `#6E2A3A`.
+- **Hall :** murs anthracite `#1C1A17`, sol pierre sombre `#4A4337` → `#15130F`, couloir central au rez-de-chaussée, deux escaliers symétriques à gauche et à droite, accents or.
+- **Textes des scènes :** ivoire `#F7F4EC` sur fond anthracite (15,80:1) ; titres en Cormorant Garamond, étiquettes en Inter.
+- **Interactions :** or `#D4AF6A` sur anthracite (8,38:1), anneau de focus de 2 px avec décalage de 3 px.
+- **Illustrations :** SVG originaux intégrés au code (`src/components/scenes/`), sans logo, monogramme ni motif reconnaissable d'un musée réel.
+- **Transition :** défilement libre de l'extérieur vers le hall, avec léger fondu/zoom à l'entrée ; `prefers-reduced-motion` supprime l'animation et le défilement fluide.
+- **Zones cliquables :** portes et trois chemins sont de vrais boutons accessibles au clavier avec `aria-label` ; le message « bientôt disponible » est annoncé via `aria-live="polite"`.
+
+Cette déclinaison ne remplace pas la charte claire : elle s'applique uniquement aux scènes d'introduction.
+
+## 10. À ne pas faire
 
 - Reproduire le logo, le monogramme, les motifs ou la palette exacte du Louvre ou d'un autre musée.
 - Utiliser l'or `#B08D57` comme texte ou bordure de champ sur fond ivoire.

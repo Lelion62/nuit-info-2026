@@ -1,0 +1,36 @@
+# docker-compose local — adaptation du compose de l'hébergeur.
+#
+# Différences volontaires par rapport à la production :
+#   - pas de labels Caddy (pas de reverse proxy en local) ;
+#   - pas de cgroup_parent (unité systemd propre à l'hébergeur) ;
+#   - réseau local bridge au lieu du réseau externe hosting_web ;
+#   - port 80 publié sur localhost ;
+#   - les fichiers servis sont le build local `dist/`.
+#
+# Contraintes conservées : container_name (relié au dashboard de l'hébergeur),
+# restart, TZ Europe/Paris, montage en lecture seule.
+# Interdits toujours respectés : privileged, network_mode, cap_add,
+# montages docker.sock / /etc / /var/run.
+#
+# Usage :
+#   npm install
+#   npm run build
+#   docker compose up -d
+
+services:
+  site:
+    image: nginx:alpine
+    container_name: nuitinfo
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./dist:/usr/share/nginx/html:ro
+    environment:
+      - TZ=Europe/Paris
+    networks:
+      - nuitinfo_local
+
+networks:
+  nuitinfo_local:
+    driver: bridge

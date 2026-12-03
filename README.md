@@ -37,7 +37,7 @@ Membres de l'équipe :
 
 ## Technologies utilisées
 
-- Langages : JavaScript
+- Langages : TypeScript
 - Frameworks : Vue
 - Outils : npm
 - Base de données : aucune (site front uniquement)
@@ -72,6 +72,18 @@ npm start
 
 Ces commandes sont utilisées par la procédure de vérification décrite dans [`AGENT.md`](AGENT.md) (section 4).
 
+## Docker (local)
+
+Le fichier `docker-compose.yml` adapte la configuration de l'hébergeur au fonctionnement local : réseau bridge local, port `80`, pas de labels Caddy ni de `cgroup_parent`, et build servi depuis `dist/` en lecture seule.
+
+```bash
+npm install
+npm run build
+docker compose up -d
+```
+
+Le site est alors disponible sur `http://localhost`.
+
 ## Organisation du repository
 
 ```text
@@ -84,7 +96,11 @@ Ces commandes sont utilisées par la procédure de vérification décrite dans [
 │   ├── commands/         # Commandes rejouables (/verify, /review-changes)
 │   └── agents/           # Agent de relecture en lecture seule
 ├── README.md
-├── src/                  # Code source
+├── docker-compose.yml    # Serveur nginx local (port 80, build dist/)
+├── src/                  # Code source Vue + TypeScript
+│   ├── components/       # Scènes du musée et illustrations SVG
+│   ├── App.vue
+│   └── style.css
 ├── docs/                 # Documentation
 └── assets/               # Images et ressources
 ```
