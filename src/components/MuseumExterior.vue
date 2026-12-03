@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import MuseumFacadeArt from './scenes/MuseumFacadeArt.vue'
+import MuseumStreetArt from './scenes/MuseumStreetArt.vue'
 
 const emit = defineEmits<{ enter: [] }>()
 </script>
@@ -7,13 +8,13 @@ const emit = defineEmits<{ enter: [] }>()
 <template>
   <section class="scene scene--exterior" aria-labelledby="exterior-title">
     <MuseumFacadeArt />
+    <MuseumStreetArt />
 
     <div class="scene__veil" aria-hidden="true"></div>
 
     <div class="scene__copy">
       <p class="eyebrow">The Red Corp</p>
       <h1 id="exterior-title">Le Musée</h1>
-      <p class="scene__lead">Franchissez les portes pour découvrir nos collections.</p>
     </div>
 
     <!-- Zones de clic dans le même repère SVG que la façade : elles restent
