@@ -249,6 +249,34 @@ onBeforeUnmount(() => {
 
       <rect x="420" y="180" width="760" height="480" fill="#17140F" />
 
+      <!-- Frise et corniche : la pierre est soulignée d'un filet d'or -->
+      <g stroke="#B08D57" stroke-width="2" opacity="0.3" fill="none">
+        <path d="M0 110 420 210M1600 110 1180 210" />
+        <path d="M0 128 420 224M1600 128 1180 224" />
+        <path d="M0 56H1600" opacity="0.35" />
+      </g>
+
+      <!-- Rosaces du plafond -->
+      <g stroke="#B08D57" stroke-width="1.5" opacity="0.18" fill="none">
+        <circle cx="540" cy="118" r="24" />
+        <circle cx="800" cy="86" r="24" />
+        <circle cx="1060" cy="118" r="24" />
+        <path d="M516 118h48M540 94v48M776 86h48M800 62v48M1036 118h48M1060 94v48" />
+      </g>
+
+      <!-- Cimaise du mur de droite : double filet à hauteur d'accrochage -->
+      <g stroke="#D4AF6A" stroke-width="1.6" opacity="0.3" fill="none">
+        <path d="M1180 452 1600 372" />
+        <path d="M1180 462 1600 384" />
+      </g>
+
+      <!-- Colonnes engagées qui rythment la cimaise -->
+      <g fill="#3A342B" stroke="#B08D57" stroke-width="1.5" opacity="0.5">
+        <polygon points="1258,214 1276,208 1276,520 1258,527" />
+        <polygon points="1400,148 1422,140 1422,520 1400,530" />
+        <polygon points="1580,72 1600,66 1600,500 1580,512" />
+      </g>
+
       <!-- Niches creusées dans le mur de droite, vues en perspective -->
       <g stroke="#B08D57" stroke-width="1.6" opacity="0.16" fill="none">
         <polygon points="1195,230 1260,205 1260,500 1195,525" />
@@ -259,6 +287,14 @@ onBeforeUnmount(() => {
         <polygon points="1195,230 1260,205 1260,216 1195,241" />
         <polygon points="1290,190 1400,145 1400,157 1290,202" />
         <polygon points="1440,120 1580,70 1580,83 1440,133" />
+      </g>
+
+      <!-- Appliques en laiton au-dessus des niches -->
+      <g v-for="(lamp, i) in [{ x: 1228, y: 222 }, { x: 1345, y: 158 }, { x: 1510, y: 88 }]" :key="`lamp-${i}`">
+        <circle :cx="lamp.x" :cy="lamp.y" r="58" fill="url(#gallery-glow)" opacity="0.55" />
+        <line :x1="lamp.x" :y1="lamp.y - 22" :x2="lamp.x" :y2="lamp.y - 8" stroke="#B08D57" stroke-width="2" />
+        <ellipse :cx="lamp.x" :cy="lamp.y - 4" rx="12" ry="4" fill="#D4AF6A" />
+        <circle :cx="lamp.x" :cy="lamp.y" r="6" fill="#F7E4B8" opacity="0.9" />
       </g>
 
       <g v-for="x in [540, 800, 1060]" :key="x">
@@ -329,6 +365,9 @@ onBeforeUnmount(() => {
             <span class="bay__object-number">{{ exhibit.number }}</span>
             {{ exhibit.objectName }}
           </span>
+          <span class="bay__inventory" aria-hidden="true">
+            Inv. {{ exhibit.year }}–{{ exhibit.number }}
+          </span>
         </button>
       </section>
 
@@ -391,6 +430,7 @@ onBeforeUnmount(() => {
           </svg>
         </button>
 
+        <p class="cartel__institution">Musée numérique · Collection prospective</p>
         <p class="cartel__meta">Cartel {{ selected.number }} · {{ selected.year }} · {{ selected.field }}</p>
         <h3 class="cartel__title">{{ selected.title }}</h3>
         <p class="cartel__subtitle">{{ selected.subtitle }}</p>

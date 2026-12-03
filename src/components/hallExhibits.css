@@ -219,6 +219,21 @@
   pointer-events: none;
 }
 
+/* Fronton triangulaire : la niche devient un édicule de pierre. */
+.bay__object::after {
+  content: '';
+  position: absolute;
+  top: -20px;
+  left: -8px;
+  right: -8px;
+  height: 20px;
+  border: 1px solid rgba(212, 175, 106, 0.42);
+  border-bottom: 0;
+  background: linear-gradient(180deg, #4a4337, #1d1914);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
 .bay__niche {
   position: absolute;
   inset: 10px;
@@ -264,6 +279,17 @@
   margin-right: 8px;
   color: var(--gold);
   font-weight: 600;
+}
+
+.bay__inventory {
+  position: relative;
+  margin-top: 8px;
+  color: #b08d57;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
 }
 
 .room__end {
@@ -424,6 +450,18 @@
 .cartel__close:focus-visible {
   outline: 2px solid #7a5a2e;
   outline-offset: 3px;
+}
+
+.cartel__institution {
+  margin: 0 52px 12px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #d8cdb8;
+  color: #7a5a2e;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
 }
 
 .cartel__meta {
