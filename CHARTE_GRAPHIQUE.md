@@ -300,9 +300,14 @@ La page d'accueil est volontairement plus immersive que le reste du site : elle 
 - **Hall :** murs anthracite `#1C1A17`, sol pierre sombre `#4A4337` → `#15130F`, couloir central au rez-de-chaussée, deux escaliers symétriques à gauche et à droite, accents or.
 - **Textes des scènes :** ivoire `#F7F4EC` sur fond anthracite (15,80:1) ; titres en Cormorant Garamond, étiquettes en Inter.
 - **Interactions :** or `#D4AF6A` sur anthracite (8,38:1), anneau de focus de 2 px avec décalage de 3 px.
-- **Illustrations :** SVG originaux intégrés au code (`src/components/scenes/`), sans logo, monogramme ni motif reconnaissable d'un musée réel.
-- **Transition :** défilement libre de l'extérieur vers le hall, avec léger fondu/zoom à l'entrée ; `prefers-reduced-motion` supprime l'animation et le défilement fluide.
-- **Zones cliquables :** portes et trois chemins sont de vrais boutons accessibles au clavier avec `aria-label` ; le message « bientôt disponible » est annoncé via `aria-live="polite"`.
+- **Illustrations :** SVG originaux intégrés au code (`src/components/scenes/`), sans logo, monogramme ni motif reconnaissable d'un musée réel. Le hall utilise une perspective à un point de fuite (sol, plafond et colonnes convergents) et des escaliers en trompe-l'œil, avec marches rétrécissantes et garde-corps.
+- **Transition :** le défilement fait « avancer » la façade vers les portes (zoom), tandis que le hall apparaît en profondeur à travers un voile léger — l'effet doit évoquer l'entrée dans le musée, pas un simple changement de section ; `prefers-reduced-motion` supprime l'animation et le défilement fluide.
+- **Rez-de-chaussée :** arches emboîtées, faisceau lumineux descendant, halo au sol, niches et luminaire suspendu. Une pulsation lente de la lumière (`hall-breathe`, 7 s) reste discrète et est désactivée par `prefers-reduced-motion`.
+- **Barre de défilement :** masquée visuellement, mais le défilement reste actif puisqu'il pilote la transition. Aucun débordement horizontal ni dépassement élastique : le scroll s'arrête net au ciel (haut) et au sol (bas).
+- **Zones cliquables :** les portes sont des tracés SVG situés dans le même repère que la façade, alignés sur le vantail et son cadre ; les trois chemins restent des boutons accessibles au clavier avec `aria-label` ; le message « bientôt disponible » est annoncé via `aria-live="polite"`.
+- **Rue en avant-plan :** bandeau urbain nocturne (trottoir, bordure de pierre, parking vide, arbres d'alignement, lampadaires) en perspective à un point de fuite alignée sur la façade (`src/components/scenes/MuseumStreetArt.vue`) ; halos et flaques lumineuses en or `#D4AF6A`, ombres portées douces.
+- **Parallaxe avant :** au défilement, l'avant-plan descend et grossit plus vite que la façade (`transform`/`opacity` uniquement) et disparaît avant elle, pour accentuer la sensation de profondeur ; désactivé par `prefers-reduced-motion`.
+- **Vie ambiante :** oscillation lente des feuillages (~8 s), pulsation des halos (~7 s) et scintillement discret de quelques étoiles (~6 s), uniquement sous `prefers-reduced-motion: no-preference` ; au survol, lampadaires et feuillages s'intensifient discrètement — effets purement décoratifs, non focusables, `aria-hidden`.
 
 Cette déclinaison ne remplace pas la charte claire : elle s'applique uniquement aux scènes d'introduction.
 

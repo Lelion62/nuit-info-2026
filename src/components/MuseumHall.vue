@@ -1,38 +1,95 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { nextTick, onBeforeUnmount, ref } from 'vue'
+import IceMazeGame from './IceMazeGame.vue'
 import MuseumHallArt from './scenes/MuseumHallArt.vue'
 
-const emit = defineEmits<{ select: [id: string] }>()
+type HallPath = {
+  id: string
+  label: string
+  position: 'ground' | 'right'
+}
 
-const paths = [
+const paths: HallPath[] = [
   { id: 'ground', label: 'Rez-de-chaussée', position: 'ground' },
-  { id: 'left', label: 'Escalier de gauche', position: 'left' },
   { id: 'right', label: 'Escalier de droite', position: 'right' },
-] as const
+]
 
 const message = ref('')
 let timer: ReturnType<typeof setTimeout> | undefined
 
-function choosePath(path: { id: string; label: string }) {
-  if (path.id === 'right') {
-    message.value = ''
-    emit('select', path.id)
-    return
-  }
-  message.value = `${path.label} : bientôt disponible.`
+const immersive = ref(false)
+const overlay = ref<HTMLElement | null>(null)
+const mazeTrigger = ref<HTMLButtonElement | null>(null)
+
+function choosePath(label: string) {
+  message.value = `${label} : bientôt disponible.`
   if (timer) clearTimeout(timer)
   timer = setTimeout(() => {
     message.value = ''
   }, 4000)
 }
 
+async function openMaze() {
+  immersive.value = true
+  document.body.classList.add('is-immersive')
+
+  await nextTick()
+  const canvas = overlay.value?.querySelector<HTMLCanvasElement>('.js-canvas')
+  if (canvas) canvas.focus({ preventScroll: true })
+  else overlay.value?.focus({ preventScroll: true })
+}
+
+async function closeMaze() {
+  if (!immersive.value) return
+
+  immersive.value = false
+  document.body.classList.remove('is-immersive')
+
+  await nextTick()
+  mazeTrigger.value?.focus({ preventScroll: true })
+}
+
+function onOverlayKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    closeMaze()
+    return
+  }
+
+  if (event.key !== 'Tab' || !overlay.value) return
+
+  const focusables = Array.from(
+    overlay.value.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), [href], canvas[tabindex], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    ),
+  ).filter((element) => element.offsetParent !== null)
+
+  if (!focusables.length) {
+    event.preventDefault()
+    return
+  }
+
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  const active = document.activeElement
+
+  if (event.shiftKey && (active === first || !overlay.value.contains(active))) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && (active === last || !overlay.value.contains(active))) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
 onBeforeUnmount(() => {
   if (timer) clearTimeout(timer)
+  document.body.classList.remove('is-immersive')
 })
 </script>
 
 <template>
-  <div class="hall">
+  <div class="hall" :class="{ 'is-entering': immersive }" :inert="immersive">
     <MuseumHallArt />
     <div class="scene__veil scene__veil--soft" aria-hidden="true"></div>
 
@@ -40,6 +97,16 @@ onBeforeUnmount(() => {
       <p class="eyebrow">Hall principal</p>
       <h2 id="hall-title">Choisissez votre chemin</h2>
     </div>
+
+    <button
+      ref="mazeTrigger"
+      class="path path--left"
+      type="button"
+      aria-haspopup="dialog"
+      @click="openMaze"
+    >
+      <span class="path__label">Escalier de gauche</span>
+    </button>
 
     <button
       v-for="path in paths"
@@ -54,4 +121,22 @@ onBeforeUnmount(() => {
 
     <p class="hall__message" role="status" aria-live="polite">{{ message }}</p>
   </div>
+
+  <Teleport to="body">
+    <div
+      v-if="immersive"
+      ref="overlay"
+      class="hall-immersive"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ice-maze-title"
+      tabindex="-1"
+      @keydown="onOverlayKeydown"
+    >
+      <div class="hall-immersive__veil" aria-hidden="true"></div>
+      <div class="hall-immersive__game">
+        <IceMazeGame @exit="closeMaze" />
+      </div>
+    </div>
+  </Teleport>
 </template>

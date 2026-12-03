@@ -11,8 +11,10 @@
     "isolatedModules": true,
     "noEmit": true,
     "strict": true,
+    "allowJs": true,
+    "checkJs": false,
     "jsx": "preserve",
     "types": ["vite/client"]
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "vite.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.vue", "vite.config.ts"]
 }
