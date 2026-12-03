@@ -305,6 +305,9 @@ La page d'accueil est volontairement plus immersive que le reste du site : elle 
 - **Rez-de-chaussée :** arches emboîtées, faisceau lumineux descendant, halo au sol, niches et luminaire suspendu. Une pulsation lente de la lumière (`hall-breathe`, 7 s) reste discrète et est désactivée par `prefers-reduced-motion`.
 - **Barre de défilement :** masquée visuellement, mais le défilement reste actif puisqu'il pilote la transition. Aucun débordement horizontal ni dépassement élastique : le scroll s'arrête net au ciel (haut) et au sol (bas).
 - **Zones cliquables :** les portes sont des tracés SVG situés dans le même repère que la façade, alignés sur le vantail et son cadre ; les trois chemins restent des boutons accessibles au clavier avec `aria-label` ; le message « bientôt disponible » est annoncé via `aria-live="polite"`.
+- **Rue en avant-plan :** bandeau urbain nocturne (trottoir, bordure de pierre, parking vide, arbres d'alignement, lampadaires) en perspective à un point de fuite alignée sur la façade (`src/components/scenes/MuseumStreetArt.vue`) ; halos et flaques lumineuses en or `#D4AF6A`, ombres portées douces.
+- **Parallaxe avant :** au défilement, l'avant-plan descend et grossit plus vite que la façade (`transform`/`opacity` uniquement) et disparaît avant elle, pour accentuer la sensation de profondeur ; désactivé par `prefers-reduced-motion`.
+- **Vie ambiante :** oscillation lente des feuillages (~8 s) et pulsation des halos (~7 s), uniquement sous `prefers-reduced-motion: no-preference` ; au survol, lampadaires et feuillages s'intensifient discrètement — effet purement décoratif, non focusable, `aria-hidden`.
 
 Cette déclinaison ne remplace pas la charte claire : elle s'applique uniquement aux scènes d'introduction.
 
