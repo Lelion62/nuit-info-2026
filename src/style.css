@@ -197,6 +197,16 @@ button {
   }
 }
 
+@keyframes facade-twinkle {
+  0%,
+  100% {
+    opacity: calc(var(--o, 0.6) * 0.45);
+  }
+  50% {
+    opacity: var(--o, 0.6);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .street-tree__crown {
     animation: street-sway 8s ease-in-out infinite alternate;
@@ -204,6 +214,10 @@ button {
 
   .street-lamp__halo {
     animation: street-pulse 7s ease-in-out infinite;
+  }
+
+  .facade-star--twinkle {
+    animation: facade-twinkle 6s ease-in-out infinite;
   }
 }
 
@@ -242,15 +256,6 @@ h1 {
 
 h2 {
   font-size: clamp(2rem, 5vw, 3.25rem);
-}
-
-.scene__lead {
-  margin: 0 auto;
-  max-width: 42ch;
-  color: var(--ivory);
-  font-size: clamp(1rem, 2vw, 1.25rem);
-  line-height: 1.6;
-  opacity: 0.9;
 }
 
 /* Zones de clic dessinées dans le même espace SVG que la façade */
@@ -410,10 +415,6 @@ h2 {
 
   h1 {
     font-size: clamp(2.5rem, 12vw, 3.5rem);
-  }
-
-  .scene__lead {
-    font-size: 1rem;
   }
 
   .path {

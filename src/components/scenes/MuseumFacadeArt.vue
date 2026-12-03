@@ -1,14 +1,43 @@
 <script setup lang="ts">
 const columns = [300, 450, 600, 1000, 1150, 1300]
 const windows = [375, 525, 1075, 1225]
+// Champ d'étoiles varié ; t : scintillement discret (désactivable).
 const stars = [
-  { x: 140, y: 120, r: 2, o: 0.7 },
-  { x: 380, y: 80, r: 1.5, o: 0.5 },
-  { x: 620, y: 150, r: 2, o: 0.6 },
-  { x: 980, y: 90, r: 1.5, o: 0.5 },
-  { x: 1240, y: 140, r: 2, o: 0.7 },
-  { x: 1470, y: 70, r: 1.5, o: 0.6 },
+  { x: 140, y: 120, r: 2, o: 0.7, t: true },
+  { x: 380, y: 80, r: 1.5, o: 0.5, t: false },
+  { x: 620, y: 150, r: 2, o: 0.6, t: false },
+  { x: 980, y: 90, r: 1.5, o: 0.5, t: true },
+  { x: 1240, y: 140, r: 2, o: 0.7, t: false },
+  { x: 1470, y: 70, r: 1.5, o: 0.6, t: false },
+  { x: 70, y: 300, r: 1.5, o: 0.45, t: false },
+  { x: 240, y: 220, r: 1.2, o: 0.5, t: true },
+  { x: 90, y: 480, r: 1.8, o: 0.4, t: false },
+  { x: 300, y: 400, r: 1.2, o: 0.35, t: false },
+  { x: 60, y: 640, r: 1.4, o: 0.3, t: true },
+  { x: 420, y: 210, r: 1.1, o: 0.55, t: false },
+  { x: 1540, y: 260, r: 1.6, o: 0.5, t: false },
+  { x: 1380, y: 210, r: 1.2, o: 0.55, t: true },
+  { x: 1500, y: 470, r: 1.7, o: 0.4, t: false },
+  { x: 1560, y: 620, r: 1.3, o: 0.3, t: false },
+  { x: 1330, y: 420, r: 1.1, o: 0.3, t: true },
+  { x: 760, y: 60, r: 1.4, o: 0.6, t: false },
+  { x: 1040, y: 40, r: 1.2, o: 0.5, t: false },
+  { x: 520, y: 40, r: 1.6, o: 0.65, t: true },
 ]
+
+// La lumière des portes centrales projette les fûts de colonnes
+// vers l'extérieur : d'abord sur le mur, puis sur le sol.
+// La fuite est bornée aux limites de la façade (x 250–1350, y ≤ 720).
+const columnShadows = columns.map((x) => {
+  const s = x < 800 ? -1 : 1
+  const far = Math.min(1350, Math.max(250, x + s * 78))
+  return `${x + s * 26},344 ${x + s * 26},716 ${far},718 ${far},356`
+})
+
+const groundShadows = columns.map((x) => {
+  const s = x < 800 ? -1 : 1
+  return `${x - 24},788 ${x + 24},788 ${x + s * 110},900 ${x + s * 30},900`
+})
 </script>
 
 <template>
@@ -61,7 +90,17 @@ const stars = [
 
     <!-- Ciel nocturne et halo d'ambiance -->
     <rect width="1600" height="900" fill="url(#facade-sky)" />
-    <circle v-for="(star, i) in stars" :key="i" :cx="star.x" :cy="star.y" :r="star.r" fill="#F7F4EC" :opacity="star.o" />
+    <circle
+      v-for="(star, i) in stars"
+      :key="`star-${i}`"
+      :cx="star.x"
+      :cy="star.y"
+      :r="star.r"
+      fill="#F7F4EC"
+      :opacity="star.o"
+      :class="{ 'facade-star--twinkle': star.t }"
+      :style="star.t ? { '--o': star.o, animationDelay: `${-i * 1.1}s` } : undefined"
+    />
     <ellipse cx="800" cy="520" rx="520" ry="330" fill="#D4AF6A" opacity="0.06" filter="url(#facade-blur)" />
 
     <!-- Lumière chaude derrière les portes -->
@@ -73,7 +112,15 @@ const stars = [
     <polygon points="250,280 800,120 1350,280" fill="#4A4337" />
     <polygon points="250,280 800,120 1350,280" fill="url(#facade-stone)" opacity="0.45" />
     <polygon points="250,280 800,120 1350,280" fill="none" stroke="#B08D57" stroke-width="3" opacity="0.6" />
+    <!-- Tympan en retrait : profondeur du fronton -->
+    <polygon points="330,272 800,150 1270,272" fill="#0E0C0A" opacity="0.4" />
+    <polygon points="330,272 800,150 1270,272" fill="none" stroke="#B08D57" stroke-width="1.5" opacity="0.3" />
     <rect x="230" y="280" width="1140" height="38" fill="#393329" />
+    <rect x="230" y="280" width="1140" height="3" fill="#C4B8A0" opacity="0.45" />
+    <!-- Denticules sous la corniche -->
+    <g fill="#1C1A17" opacity="0.5">
+      <rect v-for="d in 36" :key="`dentil-${d}`" :x="246 + d * 30" y="298" width="12" height="9" />
+    </g>
     <rect x="230" y="314" width="1140" height="8" fill="url(#facade-gold)" opacity="0.7" />
     <rect x="230" y="318" width="1140" height="18" fill="#000" opacity="0.25" />
 
@@ -85,13 +132,21 @@ const stars = [
       <rect :x="x" y="450" width="50" height="2" fill="#1C1A17" opacity="0.5" />
     </g>
 
-    <!-- Colonnes avec cannelures -->
+    <!-- Ombres portées des fûts sur le mur, fuyant depuis les portes -->
+    <polygon v-for="(p, i) in columnShadows" :key="`csh-${i}`" :points="p" fill="#000" opacity="0.14" />
+
+    <!-- Colonnes avec cannelures, volutes et arête éclairée côté centre -->
     <g v-for="x in columns" :key="x">
       <rect :x="x - 34" y="322" width="68" height="18" fill="url(#facade-gold)" opacity="0.8" />
+      <circle :cx="x - 26" cy="331" r="5" fill="#8A6A34" opacity="0.8" />
+      <circle :cx="x + 26" cy="331" r="5" fill="#8A6A34" opacity="0.8" />
       <rect :x="x - 24" y="340" width="48" height="378" fill="url(#facade-column)" />
       <line v-for="f in 4" :key="f" :x1="x - 18 + f * 8" y1="344" :x2="x - 18 + f * 8" y2="714" stroke="#201C17" stroke-width="1" opacity="0.35" />
+      <line :x1="x + (x < 800 ? 24 : -24)" y1="344" :x2="x + (x < 800 ? 24 : -24)" y2="714" stroke="#E6C684" stroke-width="1.5" opacity="0.45" />
+      <line :x1="x + (x < 800 ? -24 : 24)" y1="344" :x2="x + (x < 800 ? -24 : 24)" y2="714" stroke="#000" stroke-width="2" opacity="0.35" />
       <rect :x="x - 34" y="716" width="68" height="18" fill="url(#facade-gold)" opacity="0.75" />
       <rect :x="x - 20" y="732" width="40" height="6" fill="#000" opacity="0.35" />
+      <ellipse :cx="x" cy="734" rx="32" ry="6" fill="#000" opacity="0.4" />
     </g>
 
     <!-- Bannières bordeaux -->
@@ -111,6 +166,11 @@ const stars = [
     <rect x="806" y="570" width="84" height="150" fill="#1C1A17" stroke="#B08D57" stroke-width="2" />
     <rect x="714" y="574" width="76" height="142" fill="url(#facade-glow)" opacity="0.28" />
     <rect x="810" y="574" width="76" height="142" fill="url(#facade-glow)" opacity="0.28" />
+    <!-- Renfoncement : ombres côté extérieur, lumière vers le jour central -->
+    <rect x="710" y="570" width="6" height="150" fill="#000" opacity="0.45" />
+    <rect x="884" y="570" width="6" height="150" fill="#000" opacity="0.45" />
+    <rect x="788" y="574" width="6" height="142" fill="#E6C684" opacity="0.3" />
+    <rect x="806" y="574" width="6" height="142" fill="#E6C684" opacity="0.3" />
     <circle cx="786" cy="650" r="5" fill="#E6C684" />
     <circle cx="814" cy="650" r="5" fill="#E6C684" />
     <rect x="690" y="720" width="220" height="10" fill="url(#facade-gold)" opacity="0.85" />
@@ -119,7 +179,12 @@ const stars = [
     <rect x="620" y="730" width="360" height="18" fill="#5C5343" />
     <rect x="580" y="748" width="440" height="18" fill="#464033" />
     <rect x="540" y="766" width="520" height="20" fill="#363027" />
+    <rect x="620" y="730" width="360" height="2" fill="#8E8068" opacity="0.5" />
+    <rect x="580" y="748" width="440" height="2" fill="#8E8068" opacity="0.45" />
+    <rect x="540" y="766" width="520" height="2" fill="#8E8068" opacity="0.4" />
     <rect y="786" width="1600" height="114" fill="#14120F" />
+    <!-- Ombres allongées des colonnes sur le parvis -->
+    <polygon v-for="(p, i) in groundShadows" :key="`gsh-${i}`" :points="p" fill="#000" opacity="0.12" />
     <rect x="700" y="786" width="200" height="114" fill="url(#facade-glow)" opacity="0.14" filter="url(#facade-blur)" />
     <rect x="250" y="786" width="1100" height="3" fill="#B08D57" opacity="0.12" />
   </svg>
