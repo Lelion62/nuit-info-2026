@@ -14,7 +14,9 @@ Ce repository regroupe l'ensemble des ressources, du code source et de la docume
 
 L'objectif : imaginer, concevoir et développer une solution en équipe, dans un temps limité.
 
-**Le concept du projet sera ajouté prochainement.**
+**Le concept :** un site web front-end.
+
+**Nuit de développement :** le 3 décembre 2026, toute la nuit jusqu'à 8 h du matin le 4 décembre 2026.
 
 ## L'équipe
 
@@ -35,30 +37,40 @@ Membres de l'équipe :
 
 ## Technologies utilisées
 
-*À compléter au fur et à mesure du développement.*
-
-- Langages :
-- Frameworks :
-- Outils :
-- Base de données :
+- Langages : JavaScript
+- Frameworks : Vue
+- Outils : npm
+- Base de données : aucune (site front uniquement)
 
 ## Installation
 
-Instructions d'installation à venir.
+Prérequis : npm.
 
 ```bash
 # Cloner le repository
-git clone <URL_DU_REPOSITORY>
+git clone https://github.com/Lelion62/nuit-info-2026.git
 
 # Accéder au projet
-cd <NOM_DU_PROJET>
+cd nuit-info-2026
 
-# Instructions d'installation à compléter
+# Installer les dépendances
+npm install
 ```
 
 ## Lancement
 
-Instructions pour lancer le projet à venir.
+```bash
+npm run dev
+# ou
+npm start
+```
+
+## Tests et build
+
+- **Tests :** aucun test pour l'instant ; des tests seront ajoutés plus tard. La commande sera documentée ici le moment venu.
+- **Build :** `npm run build`
+
+Ces commandes sont utilisées par la procédure de vérification décrite dans [`AGENT.md`](AGENT.md) (section 4).
 
 ## Organisation du repository
 
@@ -72,9 +84,9 @@ Instructions pour lancer le projet à venir.
 │   ├── commands/         # Commandes rejouables (/verify, /review-changes)
 │   └── agents/           # Agent de relecture en lecture seule
 ├── README.md
-├── src/                  # Code source (à créer)
-├── docs/                 # Documentation (à créer)
-└── assets/               # Images et ressources (à créer)
+├── src/                  # Code source
+├── docs/                 # Documentation
+└── assets/               # Images et ressources
 ```
 
 *L'organisation pourra évoluer selon les besoins du projet.*
@@ -92,7 +104,9 @@ Aucun commit ni push n'est effectué automatiquement : le développeur conserve 
 
 **Statut :** En préparation
 
-Les informations concernant le concept, les fonctionnalités et l'avancement seront ajoutées ici.
+**Avancement :** rien d'implémenté pour l'instant.
+
+Les informations concernant les fonctionnalités et l'avancement seront ajoutées ici.
 
 ## Licence
 
