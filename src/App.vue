@@ -1,15 +1,27 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import MuseumExterior from './components/MuseumExterior.vue'
 import MuseumHall from './components/MuseumHall.vue'
+import Game from './components/Game.vue'
 
 const hall = ref<HTMLElement | null>(null)
 const entered = ref(false)
+const casino = ref<HTMLElement | null>(null)
+const gameOpen = ref(false)
 let observer: IntersectionObserver | undefined
 
 function scrollToHall() {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   hall.value?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+}
+
+function openCasino(id: string) {
+  if (id !== 'right') return
+  gameOpen.value = true
+  nextTick(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    casino.value?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+  })
 }
 
 onMounted(() => {
@@ -36,7 +48,11 @@ onBeforeUnmount(() => observer?.disconnect())
       :class="{ 'is-entered': entered }"
       aria-labelledby="hall-title"
     >
-      <MuseumHall />
+      <MuseumHall @select="openCasino" />
+    </section>
+
+    <section v-if="gameOpen" id="casino" ref="casino">
+      <Game />
     </section>
   </main>
 </template>

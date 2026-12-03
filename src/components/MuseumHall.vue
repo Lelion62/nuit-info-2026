@@ -2,6 +2,8 @@
 import { onBeforeUnmount, ref } from 'vue'
 import MuseumHallArt from './scenes/MuseumHallArt.vue'
 
+const emit = defineEmits<{ select: [id: string] }>()
+
 const paths = [
   { id: 'ground', label: 'Rez-de-chaussée', position: 'ground' },
   { id: 'left', label: 'Escalier de gauche', position: 'left' },
@@ -11,8 +13,13 @@ const paths = [
 const message = ref('')
 let timer: ReturnType<typeof setTimeout> | undefined
 
-function choosePath(label: string) {
-  message.value = `${label} : bientôt disponible.`
+function choosePath(path: { id: string; label: string }) {
+  if (path.id === 'right') {
+    message.value = ''
+    emit('select', path.id)
+    return
+  }
+  message.value = `${path.label} : bientôt disponible.`
   if (timer) clearTimeout(timer)
   timer = setTimeout(() => {
     message.value = ''
@@ -40,7 +47,7 @@ onBeforeUnmount(() => {
       class="path"
       :class="`path--${path.position}`"
       type="button"
-      @click="choosePath(path.label)"
+      @click="choosePath(path)"
     >
       <span class="path__label">{{ path.label }}</span>
     </button>
