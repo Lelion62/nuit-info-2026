@@ -74,12 +74,12 @@ Ces commandes sont utilisées par la procédure de vérification décrite dans [
 
 ## Docker (local)
 
-Le fichier `docker-compose.yml` adapte la configuration de l'hébergeur au fonctionnement local : réseau bridge local, port `80`, pas de labels Caddy ni de `cgroup_parent`, et build servi depuis `dist/` en lecture seule.
+Le fichier `docker-compose.yml` adapte la configuration de l'hébergeur au fonctionnement local : réseau bridge local, port `80`, pas de labels Caddy ni de `cgroup_parent`.
+
+Les commandes npm (`npm ci`, `npm run build`) s'exécutent **dans le conteneur** grâce au `Dockerfile` multi-stage. Aucun npm n'est nécessaire sur la machine hôte pour cette méthode.
 
 ```bash
-npm install
-npm run build
-docker compose up -d
+docker compose up -d --build
 ```
 
 Le site est alors disponible sur `http://localhost`.
@@ -96,7 +96,9 @@ Le site est alors disponible sur `http://localhost`.
 │   ├── commands/         # Commandes rejouables (/verify, /review-changes)
 │   └── agents/           # Agent de relecture en lecture seule
 ├── README.md
-├── docker-compose.yml    # Serveur nginx local (port 80, build dist/)
+├── Dockerfile            # Build multi-stage : npm ci + npm run build dans le conteneur
+├── .dockerignore         # Exclusions du contexte de build
+├── docker-compose.yml    # Orchestration locale (port 80, réseau bridge)
 ├── src/                  # Code source Vue + TypeScript
 │   ├── components/       # Scènes du musée et illustrations SVG
 │   ├── App.vue
