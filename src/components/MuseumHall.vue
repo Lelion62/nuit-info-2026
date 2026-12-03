@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import Game from './Game.vue'
 import IceMazeGame from './IceMazeGame.vue'
 import MuseumGalleryArt from './scenes/MuseumGalleryArt.vue'
 import MuseumHallArt from './scenes/MuseumHallArt.vue'
@@ -7,12 +8,11 @@ import MuseumHallArt from './scenes/MuseumHallArt.vue'
 type HallPath = {
   id: string
   label: string
-  position: 'ground' | 'right'
+  position: 'ground'
 }
 
 const paths: HallPath[] = [
   { id: 'ground', label: 'Rez-de-chaussée', position: 'ground' },
-  { id: 'right', label: 'Escalier de droite', position: 'right' },
 ]
 
 const message = ref('')
@@ -22,18 +22,32 @@ const immersive = ref(false)
 const overlay = ref<HTMLElement | null>(null)
 const mazeTrigger = ref<HTMLButtonElement | null>(null)
 
+const casinoOpen = ref(false)
+const casinoOverlay = ref<HTMLElement | null>(null)
+const casinoTrigger = ref<HTMLButtonElement | null>(null)
+
 // Parcours vers le labyrinthe : 1 zoom escalier, 2 allée, 3 approche,
 // 4 ralenti devant le tableau, 5 zoom final puis ouverture du jeu.
 const journey = ref(0)
 const journeyTimers: ReturnType<typeof setTimeout>[] = []
+
+// Parcours vers le casino (escalier droit) : mêmes phases, en miroir.
+const casinoJourney = ref(0)
+const casinoTimers: ReturnType<typeof setTimeout>[] = []
 
 function clearJourneyTimers() {
   for (const t of journeyTimers) clearTimeout(t)
   journeyTimers.length = 0
 }
 
+function clearCasinoTimers() {
+  for (const t of casinoTimers) clearTimeout(t)
+  casinoTimers.length = 0
+}
+
 function startJourney() {
   if (journey.value || immersive.value) return
+  if (casinoJourney.value || casinoOpen.value) return
 
   journey.value = 1
   const phases: [number, () => void][] = [
@@ -50,6 +64,24 @@ function startJourney() {
   }
 }
 
+function startCasinoJourney() {
+  if (casinoJourney.value || casinoOpen.value) return
+  if (journey.value || immersive.value) return
+
+  casinoJourney.value = 1
+  const phases: [number, () => void][] = [
+    [1200, () => (casinoJourney.value = 2)],
+    [2700, () => (casinoJourney.value = 3)],
+    [4000, () => (casinoJourney.value = 4)],
+    [5000, () => (casinoJourney.value = 5)],
+    [5600, () => openCasino()],
+    [7200, () => (casinoJourney.value = 0)],
+  ]
+  for (const [delay, action] of phases) {
+    casinoTimers.push(setTimeout(action, delay))
+  }
+}
+
 async function cancelJourney() {
   if (!journey.value) return
 
@@ -59,13 +91,23 @@ async function cancelJourney() {
   mazeTrigger.value?.focus({ preventScroll: true })
 }
 
+async function cancelCasinoJourney() {
+  if (!casinoJourney.value) return
+
+  clearCasinoTimers()
+  casinoJourney.value = 0
+  await nextTick()
+  casinoTrigger.value?.focus({ preventScroll: true })
+}
+
 function onJourneyKeydown(event: KeyboardEvent) {
-  // Quand le jeu est ouvert, Échap relève de son propre overlay (closeMaze).
-  if (immersive.value || !journey.value) return
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    cancelJourney()
-  }
+  // Quand un jeu est ouvert, Échap relève de son propre overlay.
+  if (immersive.value || casinoOpen.value) return
+  if (event.key !== 'Escape') return
+  if (!journey.value && !casinoJourney.value) return
+  event.preventDefault()
+  if (journey.value) cancelJourney()
+  else cancelCasinoJourney()
 }
 
 // Si le jeu se ferme pendant que le parcours est encore affiché
@@ -77,10 +119,17 @@ watch(immersive, (open) => {
   }
 })
 
+watch(casinoOpen, (open) => {
+  if (!open && casinoJourney.value) {
+    clearCasinoTimers()
+    casinoJourney.value = 0
+  }
+})
+
 onMounted(() => window.addEventListener('keydown', onJourneyKeydown))
 
 function choosePath(label: string) {
-  if (journey.value) return
+  if (journey.value || casinoJourney.value) return
   message.value = `${label} : bientôt disponible.`
   if (timer) clearTimeout(timer)
   timer = setTimeout(() => {
@@ -102,23 +151,46 @@ async function closeMaze() {
   if (!immersive.value) return
 
   immersive.value = false
-  document.body.classList.remove('is-immersive')
+  if (!casinoOpen.value) document.body.classList.remove('is-immersive')
 
   await nextTick()
   mazeTrigger.value?.focus({ preventScroll: true })
 }
 
-function onOverlayKeydown(event: KeyboardEvent) {
+async function openCasino() {
+  casinoOpen.value = true
+  document.body.classList.add('is-immersive')
+
+  await nextTick()
+  const exit = casinoOverlay.value?.querySelector<HTMLButtonElement>('.casino__exit')
+  if (exit) exit.focus({ preventScroll: true })
+  else casinoOverlay.value?.focus({ preventScroll: true })
+}
+
+async function closeCasino() {
+  if (!casinoOpen.value) return
+
+  casinoOpen.value = false
+  if (!immersive.value) document.body.classList.remove('is-immersive')
+
+  await nextTick()
+  casinoTrigger.value?.focus({ preventScroll: true })
+}
+
+function onOverlayKeydown(event: KeyboardEvent, which: 'maze' | 'casino') {
+  const container = which === 'maze' ? overlay.value : casinoOverlay.value
+
   if (event.key === 'Escape') {
     event.preventDefault()
-    closeMaze()
+    if (which === 'maze') closeMaze()
+    else closeCasino()
     return
   }
 
-  if (event.key !== 'Tab' || !overlay.value) return
+  if (event.key !== 'Tab' || !container) return
 
   const focusables = Array.from(
-    overlay.value.querySelectorAll<HTMLElement>(
+    container.querySelectorAll<HTMLElement>(
       'button:not([disabled]), [href], canvas[tabindex], input, select, textarea, [tabindex]:not([tabindex="-1"])',
     ),
   ).filter((element) => element.offsetParent !== null)
@@ -132,10 +204,10 @@ function onOverlayKeydown(event: KeyboardEvent) {
   const last = focusables[focusables.length - 1]
   const active = document.activeElement
 
-  if (event.shiftKey && (active === first || !overlay.value.contains(active))) {
+  if (event.shiftKey && (active === first || !container.contains(active))) {
     event.preventDefault()
     last.focus()
-  } else if (!event.shiftKey && (active === last || !overlay.value.contains(active))) {
+  } else if (!event.shiftKey && (active === last || !container.contains(active))) {
     event.preventDefault()
     first.focus()
   }
@@ -144,6 +216,7 @@ function onOverlayKeydown(event: KeyboardEvent) {
 onBeforeUnmount(() => {
   if (timer) clearTimeout(timer)
   clearJourneyTimers()
+  clearCasinoTimers()
   window.removeEventListener('keydown', onJourneyKeydown)
   document.body.classList.remove('is-immersive')
 })
@@ -152,13 +225,20 @@ onBeforeUnmount(() => {
 <template>
   <div
     class="hall"
-    :class="[`journey-${journey}`, { 'is-entering': immersive }]"
-    :inert="immersive"
+    :class="[
+      journey ? `journey-${journey}` : '',
+      casinoJourney ? `journey-right-${casinoJourney}` : '',
+      { 'is-entering': immersive },
+    ]"
+    :inert="immersive || casinoOpen"
   >
     <MuseumHallArt />
     <div class="scene__veil scene__veil--soft" aria-hidden="true"></div>
     <Transition name="gallery-fade">
-      <MuseumGalleryArt v-if="journey >= 2" />
+      <MuseumGalleryArt
+        v-if="journey >= 2 || casinoJourney >= 2"
+        :game="casinoJourney >= 2 ? 'roulette' : 'maze'"
+      />
     </Transition>
 
     <div class="scene__copy scene__copy--hall">
@@ -177,12 +257,22 @@ onBeforeUnmount(() => {
     </button>
 
     <button
+      ref="casinoTrigger"
+      class="path path--right"
+      type="button"
+      aria-haspopup="dialog"
+      @click="startCasinoJourney"
+    >
+      <span class="path__label">Escalier de droite</span>
+    </button>
+
+    <button
       v-for="path in paths"
       :key="path.id"
       class="path"
       :class="`path--${path.position}`"
       type="button"
-      @click="choosePath(path)"
+      @click="choosePath(path.label)"
     >
       <span class="path__label">{{ path.label }}</span>
     </button>
@@ -199,11 +289,27 @@ onBeforeUnmount(() => {
       aria-modal="true"
       aria-labelledby="ice-maze-title"
       tabindex="-1"
-      @keydown="onOverlayKeydown"
+      @keydown="onOverlayKeydown($event, 'maze')"
     >
       <div class="hall-immersive__veil" aria-hidden="true"></div>
       <div class="hall-immersive__game">
         <IceMazeGame @exit="closeMaze" />
+      </div>
+    </div>
+
+    <div
+      v-if="casinoOpen"
+      ref="casinoOverlay"
+      class="hall-immersive"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="casino-title"
+      tabindex="-1"
+      @keydown="onOverlayKeydown($event, 'casino')"
+    >
+      <div class="hall-immersive__veil" aria-hidden="true"></div>
+      <div class="hall-immersive__game">
+        <Game @exit="closeCasino" />
       </div>
     </div>
   </Teleport>

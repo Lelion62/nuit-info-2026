@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 
+const emit = defineEmits<{ exit: [] }>()
+
 type CaseType = 'gain' | 'perte' | 'mult'
 type BetId = CaseType
 
@@ -236,6 +238,13 @@ onBeforeUnmount(() => clearTimeout(endTimer))
 <template>
   <section class="casino" aria-labelledby="casino-title">
     <header class="casino__header">
+      <button class="casino__exit" type="button" @click="emit('exit')">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19 12H5" />
+          <path d="m11 18-6-6 6-6" />
+        </svg>
+        Retour au hall
+      </button>
       <p class="eyebrow">Salon de jeux — The Red Corp</p>
       <h2 id="casino-title">La Roulette du Musée</h2>
       <p class="casino__lead">
@@ -409,6 +418,35 @@ onBeforeUnmount(() => clearTimeout(endTimer))
   max-width: 720px;
   margin: 0 auto 48px;
   text-align: center;
+}
+
+.casino__exit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 24px;
+  padding: 8px 16px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ivory);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.22, 0.61, 0.36, 1), color 150ms
+      cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.casino__exit:hover,
+.casino__exit:focus-visible {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.casino__exit:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
 .casino__lead {

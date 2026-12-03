@@ -614,33 +614,38 @@ body.is-immersive {
 }
 
 /* …et il reste éteint pendant toutes les phases suivantes (2→5). */
-.hall[class*='journey-']:not(.journey-0):not(.journey-1) > .hall-art {
+.hall[class*='journey-']:not(.journey-0):not(.journey-1):not(.journey-right-1) > .hall-art {
   opacity: 0;
 }
 
-.hall.journey-2 .gallery-scene {
+.hall.journey-2 .gallery-scene,
+.hall.journey-right-2 .gallery-scene {
   transform: scale(1.06);
 }
 
 /* 3 — Approche progressive du tableau (1,3 s), fin douce */
-.hall.journey-3 .gallery-scene {
+.hall.journey-3 .gallery-scene,
+.hall.journey-right-3 .gallery-scene {
   transform: scale(1.3);
   transition: transform 1300ms cubic-bezier(0.22, 0.61, 0.36, 1) !important;
 }
 
 /* 4 — Ralenti devant le tableau (~1 s), l'œuvre s'éclaire */
-.hall.journey-4 .gallery-scene {
+.hall.journey-4 .gallery-scene,
+.hall.journey-right-4 .gallery-scene {
   transform: scale(1.36);
   transition: transform 1000ms ease-in-out !important;
 }
 
-.hall.journey-4 .gallery-breathe {
+.hall.journey-4 .gallery-breathe,
+.hall.journey-right-4 .gallery-breathe {
   opacity: 0.95;
   transition: opacity 900ms ease !important;
 }
 
 /* 5 — Zoom final sur le tableau (0,6 s) puis ouverture du jeu */
-.hall.journey-5 .gallery-scene {
+.hall.journey-5 .gallery-scene,
+.hall.journey-right-5 .gallery-scene {
   transform: scale(2.8);
   transition: transform 600ms cubic-bezier(0.45, 0, 0.8, 0.4) !important;
 }
@@ -652,4 +657,22 @@ body.is-immersive {
   opacity: 0;
   pointer-events: none;
   transition: opacity 300ms ease !important;
+}
+
+/* ============================================================
+   Parcours vers le casino (escalier droit) : miroir exact du
+   parcours gauche, le zoom porte sur l'escalier opposé.
+   ============================================================ */
+
+/* 1R — Zoom vers l'escalier droit (1,2 s) */
+.hall.journey-right-1 > .hall-art {
+  transform: translate(-95%, -129%) scale(3.4);
+  transition: transform 1200ms cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+}
+
+/* 2R — Le hall se détend puis s'éteint, comme côté gauche */
+.hall.journey-right-2 > .hall-art {
+  transform: scale(1.04);
+  transition: transform 1200ms cubic-bezier(0.22, 0.61, 0.36, 1) !important,
+    opacity 800ms ease !important;
 }
