@@ -207,7 +207,7 @@ onBeforeUnmount(() => {
       class="path"
       :class="`path--${path.position}`"
       type="button"
-      @click="choosePath(path.label)"
+      @click="choosePath(path)"
     >
       <span class="path__label">{{ path.label }}</span>
     </button>

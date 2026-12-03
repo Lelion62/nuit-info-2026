@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import MuseumExterior from './components/MuseumExterior.vue'
 import MuseumHall from './components/MuseumHall.vue'
+import Game from './components/Game.vue'
 
 // Progression du "voyage" : 0 = dehors, 1 = dans le hall.
 const progress = ref(0)
 const veil = ref(0)
 const entered = ref(false)
+const casino = ref<HTMLElement | null>(null)
+const gameOpen = ref(false)
+let observer: IntersectionObserver | undefined
 
 const ENTER_DURATION = 2200
 
@@ -60,6 +64,15 @@ function enterMuseum() {
     else enterFrame = 0
   }
   enterFrame = requestAnimationFrame(step)
+}
+
+function openCasino(id: string) {
+  if (id !== 'right') return
+  gameOpen.value = true
+  nextTick(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    casino.value?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+  })
 }
 
 onMounted(() => {
