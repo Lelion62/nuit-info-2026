@@ -15,6 +15,7 @@ const steps = Array.from({ length: 9 }, (_, i) => ({
 }))
 
 const sconces = [470, 1130]
+const galleryMarkers = [1, 2, 3, 4]
 </script>
 
 <template>
@@ -26,7 +27,7 @@ const sconces = [470, 1130]
     aria-labelledby="hall-art-title"
   >
     <title id="hall-art-title">
-      Grand hall de musée original en perspective : couloir central au rez-de-chaussée et deux escaliers symétriques à gauche et à droite
+      Grand hall de musée original en perspective : couloir central au rez-de-chaussée, deux escaliers symétriques et quatre cartels d’exposition numérotés de un à quatre
     </title>
 
     <defs>
@@ -102,6 +103,22 @@ const sconces = [470, 1130]
       <line x1="420" y1="0" x2="620" y2="180" />
       <line x1="1420" y1="0" x2="980" y2="180" />
       <line x1="1180" y1="0" x2="980" y2="180" />
+    </g>
+
+    <!-- Cartels du rez-de-chaussée : repères des quatre expositions -->
+    <g aria-hidden="true">
+      <g v-for="(n, i) in galleryMarkers" :key="`marker-left-${n}`">
+        <rect :x="520" :y="392 + i * 74" width="64" height="52" rx="1" fill="#191511" stroke="#B08D57" stroke-width="1.5" opacity="0.9" />
+        <line :x1="530" :y1="404 + i * 74" :x2="574" :y2="404 + i * 74" stroke="#D4AF6A" stroke-width="1.5" opacity="0.7" />
+        <text :x="552" :y="429 + i * 74" text-anchor="middle" fill="#D4AF6A" font-family="Inter, system-ui, sans-serif" font-size="15" letter-spacing="2">{{ String(n).padStart(2, '0') }}</text>
+      </g>
+      <g transform="translate(1600,0) scale(-1,1)">
+        <g v-for="(n, i) in galleryMarkers" :key="`marker-right-${n}`">
+          <rect :x="520" :y="392 + i * 74" width="64" height="52" rx="1" fill="#191511" stroke="#B08D57" stroke-width="1.5" opacity="0.9" />
+          <line :x1="530" :y1="404 + i * 74" :x2="574" :y2="404 + i * 74" stroke="#D4AF6A" stroke-width="1.5" opacity="0.7" />
+          <text :x="552" :y="429 + i * 74" text-anchor="middle" fill="#D4AF6A" font-family="Inter, system-ui, sans-serif" font-size="15" letter-spacing="2">{{ String(n).padStart(2, '0') }}</text>
+        </g>
+      </g>
     </g>
 
     <!-- Fond : couloir voûté, arches emboîtées et lumière chaude -->

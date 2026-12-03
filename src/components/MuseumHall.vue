@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Game from './Game.vue'
+import HallExhibits from './HallExhibits.vue'
 import IceMazeGame from './IceMazeGame.vue'
 import MuseumGalleryArt from './scenes/MuseumGalleryArt.vue'
 import MuseumHallArt from './scenes/MuseumHallArt.vue'
@@ -8,12 +9,11 @@ import MuseumHallArt from './scenes/MuseumHallArt.vue'
 type HallPath = {
   id: string
   label: string
-  position: 'ground'
+  position: 'ground' | 'right'
 }
 
-const paths: HallPath[] = [
-  { id: 'ground', label: 'Rez-de-chaussée', position: 'ground' },
-]
+// Chaque chemin a désormais son bouton dédié : ce tableau ne rend plus rien.
+const paths: HallPath[] = []
 
 const message = ref('')
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -25,6 +25,23 @@ const mazeTrigger = ref<HTMLButtonElement | null>(null)
 const casinoOpen = ref(false)
 const casinoOverlay = ref<HTMLElement | null>(null)
 const casinoTrigger = ref<HTMLButtonElement | null>(null)
+
+const exhibitsOpen = ref(false)
+const exhibitsTrigger = ref<HTMLButtonElement | null>(null)
+
+function openExhibits() {
+  if (journey.value || casinoJourney.value || immersive.value || casinoOpen.value) return
+  exhibitsOpen.value = true
+  document.body.classList.add('is-immersive')
+}
+
+async function closeExhibits() {
+  if (!exhibitsOpen.value) return
+  exhibitsOpen.value = false
+  if (!immersive.value && !casinoOpen.value) document.body.classList.remove('is-immersive')
+  await nextTick()
+  exhibitsTrigger.value?.focus({ preventScroll: true })
+}
 
 // Parcours vers le labyrinthe : 1 zoom escalier, 2 allée, 3 approche,
 // 4 ralenti devant le tableau, 5 zoom final puis ouverture du jeu.
@@ -47,7 +64,7 @@ function clearCasinoTimers() {
 
 function startJourney() {
   if (journey.value || immersive.value) return
-  if (casinoJourney.value || casinoOpen.value) return
+  if (casinoJourney.value || casinoOpen.value || exhibitsOpen.value) return
 
   journey.value = 1
   const phases: [number, () => void][] = [
@@ -66,7 +83,7 @@ function startJourney() {
 
 function startCasinoJourney() {
   if (casinoJourney.value || casinoOpen.value) return
-  if (journey.value || immersive.value) return
+  if (journey.value || immersive.value || exhibitsOpen.value) return
 
   casinoJourney.value = 1
   const phases: [number, () => void][] = [
@@ -101,8 +118,8 @@ async function cancelCasinoJourney() {
 }
 
 function onJourneyKeydown(event: KeyboardEvent) {
-  // Quand un jeu est ouvert, Échap relève de son propre overlay.
-  if (immersive.value || casinoOpen.value) return
+  // Quand un jeu ou la galerie est ouvert, Échap relève de son propre overlay.
+  if (immersive.value || casinoOpen.value || exhibitsOpen.value) return
   if (event.key !== 'Escape') return
   if (!journey.value && !casinoJourney.value) return
   event.preventDefault()
@@ -151,7 +168,7 @@ async function closeMaze() {
   if (!immersive.value) return
 
   immersive.value = false
-  if (!casinoOpen.value) document.body.classList.remove('is-immersive')
+  if (!casinoOpen.value && !exhibitsOpen.value) document.body.classList.remove('is-immersive')
 
   await nextTick()
   mazeTrigger.value?.focus({ preventScroll: true })
@@ -171,7 +188,7 @@ async function closeCasino() {
   if (!casinoOpen.value) return
 
   casinoOpen.value = false
-  if (!immersive.value) document.body.classList.remove('is-immersive')
+  if (!immersive.value && !exhibitsOpen.value) document.body.classList.remove('is-immersive')
 
   await nextTick()
   casinoTrigger.value?.focus({ preventScroll: true })
@@ -230,7 +247,7 @@ onBeforeUnmount(() => {
       casinoJourney ? `journey-right-${casinoJourney}` : '',
       { 'is-entering': immersive },
     ]"
-    :inert="immersive || casinoOpen"
+    :inert="immersive || casinoOpen || exhibitsOpen"
   >
     <MuseumHallArt />
     <div class="scene__veil scene__veil--soft" aria-hidden="true"></div>
@@ -267,6 +284,16 @@ onBeforeUnmount(() => {
     </button>
 
     <button
+      ref="exhibitsTrigger"
+      class="path path--ground"
+      type="button"
+      aria-haspopup="dialog"
+      @click="openExhibits"
+    >
+      <span class="path__label">Rez-de-chaussée</span>
+    </button>
+
+    <button
       v-for="path in paths"
       :key="path.id"
       class="path"
@@ -281,6 +308,8 @@ onBeforeUnmount(() => {
   </div>
 
   <Teleport to="body">
+    <HallExhibits v-if="exhibitsOpen" @close="closeExhibits" />
+
     <div
       v-if="immersive"
       ref="overlay"
