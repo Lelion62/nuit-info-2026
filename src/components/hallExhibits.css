@@ -26,7 +26,6 @@
   width: 100%;
   height: 100%;
   opacity: 0.9;
-  animation: room-push 900ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 @keyframes room-veil-out {
@@ -125,13 +124,24 @@
 /* Une travée = un cartel à gauche, un objet accroché au mur de droite. */
 .bay {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: clamp(24px, 6vw, 96px);
+  justify-content: center;
+  gap: 20px;
+  text-align: center;
 }
 
 .bay__text {
-  max-width: 480px;
+  max-width: 720px;
+}
+
+.bay__text::before {
+  content: '';
+  display: block;
+  width: 96px;
+  height: 1px;
+  margin: 0 auto 24px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
 }
 
 .bay__meta {
@@ -152,13 +162,23 @@
   color: #8e8068;
 }
 
+/* Pastille « coup de cœur » : le bordeaux est réservé aux badges (charte §4.6) */
+.bay__badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--wine);
+  color: var(--ivory);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
 .bay__title {
   margin: 16px 0 0;
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
   font-weight: 500;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
 .bay__subtitle {
@@ -170,8 +190,8 @@
 }
 
 .bay__teaser {
-  max-width: 46ch;
-  margin: 20px 0 0;
+  max-width: 58ch;
+  margin: 20px auto 0;
   color: #ded5c4;
   font-size: 1rem;
   line-height: 1.7;
@@ -193,7 +213,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  width: clamp(200px, 27vw, 330px);
+  width: clamp(210px, 24vw, 310px);
   aspect-ratio: 4 / 5;
   padding: 20px 20px 16px;
   border: 0;
@@ -256,6 +276,7 @@
 
 .bay__object .exhibit-object {
   position: relative;
+  z-index: 1;
   display: block;
   width: min(84%, 210px);
   height: auto;
@@ -264,6 +285,7 @@
 
 .bay__object-label {
   position: relative;
+  z-index: 3;
   width: 100%;
   margin-top: 16px;
   padding-top: 12px;
@@ -283,6 +305,7 @@
 
 .bay__inventory {
   position: relative;
+  z-index: 3;
   margin-top: 8px;
   color: #b08d57;
   font-size: 0.625rem;
@@ -360,15 +383,48 @@
   color: var(--ink);
 }
 
+.room__gallery-name {
+  position: absolute;
+  z-index: 4;
+  top: 28px;
+  left: 6%;
+  margin: 0;
+  color: var(--gold);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 .room__nav {
   position: absolute;
   z-index: 5;
-  bottom: 24px;
+  bottom: 16px;
   left: 50%;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
   transform: translateX(-50%);
+}
+
+.room__gallery-nav,
+.room__pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.room__gallery-nav button {
+  min-width: 44px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.room__gallery-nav button.is-active {
+  background: var(--gold);
+  color: var(--ink);
 }
 
 .room__nav button {
@@ -474,6 +530,36 @@
   text-transform: uppercase;
 }
 
+.cartel__badge {
+  display: inline-block;
+  margin: 12px 0 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #6e2a3a;
+  color: #fffdf8;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.cartel__rules {
+  margin: 12px 0 0;
+  padding-left: 18px;
+}
+
+.cartel__rules li {
+  margin: 6px 0 0;
+  color: #33302b;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.cartel__rules li::marker {
+  color: #7a5a2e;
+}
+
 .cartel__title {
   margin: 16px 0 0;
   color: #1c1a17;
@@ -566,10 +652,7 @@
   }
 
   .bay {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: center;
-    gap: 32px;
+    gap: 24px;
   }
 
   .bay__text {
@@ -654,5 +737,323 @@
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   Fond thématique, sas d'entrée et objets sous cloche
+   ============================================================ */
+
+.backdrop-enter-active,
+.backdrop-leave-active {
+  transition: opacity 250ms ease;
+}
+
+.backdrop-enter-from,
+.backdrop-leave-to {
+  opacity: 0;
+}
+
+/* Sas d'entrée monumental : hublot tournant et balayage de lumière */
+.airlock {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.airlock__panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: linear-gradient(180deg, #1b1712, #0b0a08);
+  animation-duration: 1100ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-fill-mode: forwards;
+}
+
+.airlock__panel--left {
+  left: 0;
+  border-right: 2px solid var(--gold);
+  animation-name: airlock-left;
+}
+
+.airlock__panel--right {
+  right: 0;
+  border-left: 2px solid var(--gold);
+  animation-name: airlock-right;
+}
+
+@keyframes airlock-left {
+  0%, 30% { transform: translateX(0); }
+  100% { transform: translateX(-101%); }
+}
+
+@keyframes airlock-right {
+  0%, 30% { transform: translateX(0); }
+  100% { transform: translateX(101%); }
+}
+
+.airlock__seam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, var(--gold), transparent);
+  opacity: 0.55;
+}
+
+.airlock__panel--left .airlock__seam { right: 16px; }
+.airlock__panel--right .airlock__seam { left: 16px; }
+
+.airlock__sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40vw;
+  width: 40vw;
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 106, 0.18), transparent);
+  animation: airlock-sweep 1100ms ease-out forwards;
+}
+
+@keyframes airlock-sweep {
+  0%, 25% { transform: translateX(0); }
+  100% { transform: translateX(350%); }
+}
+
+.airlock__core {
+  position: relative;
+  z-index: 1;
+  padding: 0 24px;
+  text-align: center;
+  animation: airlock-core 1100ms ease forwards;
+}
+
+@keyframes airlock-core {
+  0%, 20% { opacity: 0; transform: scale(0.82) translateY(18px); }
+  40%, 62% { opacity: 1; transform: scale(1) translateY(0); }
+  100% { opacity: 0; transform: scale(1.1) translateY(-10px); }
+}
+
+.airlock__orbit {
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  width: 320px;
+  height: 320px;
+  margin-left: -160px;
+  border: 1px solid rgba(212, 175, 106, 0.22);
+  border-radius: 50%;
+  animation: airlock-orbit 1100ms linear infinite;
+}
+
+.airlock__orbit::before,
+.airlock__orbit::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.airlock__orbit::before { top: 28px; left: 42px; width: 5px; height: 5px; }
+.airlock__orbit::after { right: 48px; bottom: 44px; width: 3px; height: 3px; opacity: 0.6; }
+
+@keyframes airlock-orbit {
+  to { transform: rotate(360deg); }
+}
+
+.airlock__ring {
+  display: grid;
+  place-items: center;
+  width: 140px;
+  height: 140px;
+  margin: 0 auto 24px;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  color: var(--gold);
+  box-shadow:
+    0 0 0 14px rgba(212, 175, 106, 0.05),
+    0 0 0 40px rgba(212, 175, 106, 0.03),
+    inset 0 0 40px rgba(212, 175, 106, 0.12);
+}
+
+.airlock__ring svg {
+  width: 68px;
+  height: 68px;
+  animation: airlock-icon 1100ms ease forwards;
+}
+
+@keyframes airlock-icon {
+  0%, 25% { transform: rotate(-90deg) scale(0.6); opacity: 0; }
+  55%, 75% { transform: rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: rotate(30deg) scale(1.08); opacity: 0.7; }
+}
+
+.airlock__eyebrow {
+  margin: 0;
+  color: var(--gold);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.airlock__theme {
+  margin: 12px 0 0;
+  color: var(--ivory);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.airlock__rule {
+  display: block;
+  width: 160px;
+  height: 1px;
+  margin: 24px auto 0;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.airlock-enter-active,
+.airlock-leave-active {
+  transition: opacity 250ms ease;
+}
+
+.airlock-enter-from,
+.airlock-leave-to {
+  opacity: 0;
+}
+
+/* Cloche de verre posée sur la niche */
+.bay__dome {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  right: 12%;
+  bottom: 78px;
+  left: 12%;
+  border: 1px solid rgba(212, 175, 106, 0.4);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 38% 38% 0 0;
+  background: linear-gradient(
+    115deg,
+    rgba(247, 244, 236, 0.14) 0%,
+    rgba(212, 175, 106, 0.02) 45%,
+    rgba(247, 244, 236, 0.1) 100%
+  );
+  box-shadow: inset 6px 0 18px rgba(247, 244, 236, 0.05), inset -4px 0 14px rgba(212, 175, 106, 0.04);
+  pointer-events: none;
+}
+
+.bay__dome::before {
+  content: '';
+  position: absolute;
+  right: -9%;
+  bottom: -9px;
+  left: -9%;
+  height: 14px;
+  border: 1px solid rgba(212, 175, 106, 0.5);
+  border-radius: 2px;
+  background: linear-gradient(180deg, #8a6a34, #2a241d);
+}
+
+.bay__dome::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d4af6a;
+  transform: translateX(-50%);
+}
+
+.bay__dome-shine {
+  position: absolute;
+  top: 12%;
+  left: 16%;
+  width: 22%;
+  height: 55%;
+  border-left: 2px solid rgba(247, 244, 236, 0.28);
+  border-radius: 50%;
+  transform: rotate(8deg);
+}
+
+@media (max-width: 768px) {
+  .bay__dome {
+    bottom: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .airlock__panel,
+  .airlock__core,
+  .backdrop-enter-active,
+  .backdrop-leave-active,
+  .airlock-enter-active,
+  .airlock-leave-active {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   Révélation impériale : la travée se dévoile à l'approche
+   ============================================================ */
+
+.gallery-halo {
+  animation: gallery-halo-breathe 7s ease-in-out infinite;
+}
+
+@keyframes gallery-halo-breathe {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+
+.bay__text > *,
+.bay__object,
+.bay__dome {
+  transition: opacity 800ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 800ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bay:not(.is-visible) .bay__text > *,
+.bay:not(.is-visible) .bay__object,
+.bay:not(.is-visible) .bay__dome {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+.bay:not(.is-visible) .bay__dome {
+  transform: translateY(-44px) scale(1.06);
+}
+
+.bay__dome {
+  transition-delay: 200ms;
+}
+
+.bay__text > :nth-child(2) { transition-delay: 80ms; }
+.bay__text > :nth-child(3) { transition-delay: 160ms; }
+.bay__text > :nth-child(4) { transition-delay: 240ms; }
+.bay__text > :nth-child(5) { transition-delay: 320ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-halo {
+    animation: none;
+  }
+
+  .bay__text > *,
+  .bay__object,
+  .bay__dome {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
   }
 }
