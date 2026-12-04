@@ -71,14 +71,25 @@ button {
 }
 
 .scene-layer--exterior {
-  transform: scale(calc(1 + var(--p) * 0.85));
-  transform-origin: 50% 62%;
-  opacity: calc(1 - var(--p) * 1.35);
+  opacity: calc(1 - var(--p) * 1.1);
 }
 
+/* Zoom ancré sur les portes (800×640) qui accélère : à la fin du scroll les
+   portes occupent presque tout l'écran — on entre vraiment dedans. Le même
+   repère SVG pour le visuel et les zones de clic : l'entrée reste cliquable. */
+.scene-layer--exterior .facade-art,
+.scene-layer--exterior .door-hits {
+  transform: scale(calc(1 + var(--p) * (0.5 + var(--p) * 3.6)));
+  transform-box: view-box;
+  transform-origin: 800px 640px;
+  will-change: transform;
+}
+
+/* Le hall prend le relais une fois la porte franchie : il démarre proche de
+   nous et recule à sa place pendant que la façade s'achève. */
 .scene-layer--hall {
-  opacity: calc((var(--p) - 0.3) / 0.7);
-  transform: scale(calc(1.25 - var(--p) * 0.25));
+  opacity: calc((var(--p) - 0.55) / 0.45);
+  transform: scale(calc(1.7 - var(--p) * 0.7));
 }
 
 .experience__veil {
@@ -455,7 +466,9 @@ h2 {
 
   .scene-layer--exterior,
   .scene-layer--hall,
-  .street-art {
+  .street-art,
+  .scene-layer--exterior .facade-art,
+  .scene-layer--exterior .door-hits {
     transform: none;
   }
 
@@ -600,21 +613,50 @@ body.is-immersive {
   opacity: 0.55;
 }
 
-/* 1 — Zoom vers l'escalier gauche (1,2 s) : uniquement le SVG du hall */
-.hall.journey-1 > .hall-art {
-  transform: translate(95%, -129%) scale(3.4);
-  transition: transform 1200ms cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+/* Zoom vers les escaliers : modéré (2,2×), sans rotation, ancré vers le bas
+   de l'écran (origin qui glisse du centre vers le bas) — on s'approche
+   simplement, sans être aspiré vers le sol. */
+@keyframes journey-zoom-left {
+  0% {
+    transform: scale(1.04);
+    transform-origin: 800px 480px;
+  }
+  100% {
+    transform: scale(2.2);
+    transform-origin: 620px 760px;
+  }
 }
 
-/* 2 — Le hall se détend puis s'éteint… */
+@keyframes journey-zoom-right {
+  0% {
+    transform: scale(1.04);
+    transform-origin: 800px 480px;
+  }
+  100% {
+    transform: scale(2.2);
+    transform-origin: 980px 760px;
+  }
+}
+
+/* 1+2 — Le mouvement est une animation continue sur les deux phases ;
+   l'opacité s'éteint en phase 2 pendant que le zoom s'achève. */
+.hall.journey-1 > .hall-art,
 .hall.journey-2 > .hall-art {
-  transform: scale(1.04);
-  transition: transform 1200ms cubic-bezier(0.22, 0.61, 0.36, 1) !important,
-    opacity 800ms ease !important;
+  animation: journey-zoom-left 2000ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards !important;
+  transition: opacity 800ms ease !important;
 }
 
-/* …et il reste éteint pendant toutes les phases suivantes (2→5). */
-.hall[class*='journey-']:not(.journey-0):not(.journey-1):not(.journey-right-1) > .hall-art {
+.hall.journey-right-1 > .hall-art,
+.hall.journey-right-2 > .hall-art {
+  animation: journey-zoom-right 2000ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards !important;
+  transition: opacity 800ms ease !important;
+}
+
+/* …et il reste éteint pendant toutes les phases suivantes (2→5).
+   Exception : le parcours RDC garde le hall visible — on y avance. */
+.hall[class*='journey-']:not(.journey-0):not(.journey-1):not(.journey-right-1):not(
+    .journey-ground-1
+  ):not(.journey-ground-2) > .hall-art {
   opacity: 0;
 }
 
@@ -664,15 +706,35 @@ body.is-immersive {
    parcours gauche, le zoom porte sur l'escalier opposé.
    ============================================================ */
 
-/* 1R — Zoom vers l'escalier droit (1,2 s) */
-.hall.journey-right-1 > .hall-art {
-  transform: translate(-95%, -129%) scale(3.4);
-  transition: transform 1200ms cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+/* 2R — L'extinction reste portée par la règle générique ; le mouvement
+   est déjà couvert par journey-spiral-right ci-dessus. */
+
+/* ============================================================
+   Parcours RDC : avancée vers le couloir central puis ouverture
+   franche de la galerie (« bam ») — hall toujours visible.
+   ============================================================ */
+@keyframes gallery-advance-1 {
+  0% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: translate(0, -34%) scale(2.4);
+  }
 }
 
-/* 2R — Le hall se détend puis s'éteint, comme côté gauche */
-.hall.journey-right-2 > .hall-art {
-  transform: scale(1.04);
-  transition: transform 1200ms cubic-bezier(0.22, 0.61, 0.36, 1) !important,
-    opacity 800ms ease !important;
+@keyframes gallery-advance-2 {
+  0% {
+    transform: translate(0, -34%) scale(2.4);
+  }
+  100% {
+    transform: translate(0, -44%) scale(3);
+  }
+}
+
+.hall.journey-ground-1 > .hall-art {
+  animation: gallery-advance-1 1200ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards !important;
+}
+
+.hall.journey-ground-2 > .hall-art {
+  animation: gallery-advance-2 1200ms cubic-bezier(0.45, 0, 0.8, 0.4) forwards !important;
 }

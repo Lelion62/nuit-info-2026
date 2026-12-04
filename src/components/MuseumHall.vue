@@ -52,6 +52,10 @@ const journeyTimers: ReturnType<typeof setTimeout>[] = []
 const casinoJourney = ref(0)
 const casinoTimers: ReturnType<typeof setTimeout>[] = []
 
+// Parcours vers la galerie du rez-de-chaussée : avancée courte vers le couloir.
+const galleryJourney = ref(0)
+const galleryTimers: ReturnType<typeof setTimeout>[] = []
+
 function clearJourneyTimers() {
   for (const t of journeyTimers) clearTimeout(t)
   journeyTimers.length = 0
@@ -62,9 +66,14 @@ function clearCasinoTimers() {
   casinoTimers.length = 0
 }
 
+function clearGalleryTimers() {
+  for (const t of galleryTimers) clearTimeout(t)
+  galleryTimers.length = 0
+}
+
 function startJourney() {
   if (journey.value || immersive.value) return
-  if (casinoJourney.value || casinoOpen.value || exhibitsOpen.value) return
+  if (casinoJourney.value || casinoOpen.value || exhibitsOpen.value || galleryJourney.value) return
 
   journey.value = 1
   const phases: [number, () => void][] = [
@@ -84,6 +93,7 @@ function startJourney() {
 function startCasinoJourney() {
   if (casinoJourney.value || casinoOpen.value) return
   if (journey.value || immersive.value || exhibitsOpen.value) return
+  if (galleryJourney.value) return
 
   casinoJourney.value = 1
   const phases: [number, () => void][] = [
@@ -96,6 +106,23 @@ function startCasinoJourney() {
   ]
   for (const [delay, action] of phases) {
     casinoTimers.push(setTimeout(action, delay))
+  }
+}
+
+// Parcours RDC : avancée courte (2 phases) puis ouverture franche de la galerie.
+function startGalleryJourney() {
+  if (galleryJourney.value || exhibitsOpen.value) return
+  if (journey.value || casinoJourney.value || immersive.value || casinoOpen.value) return
+
+  galleryJourney.value = 1
+  const phases: [number, () => void][] = [
+    [1200, () => (galleryJourney.value = 2)],
+    [2400, () => openExhibits()],
+    // L'avancée reste figée sous le voile jusqu'à son opacité pleine.
+    [4000, () => (galleryJourney.value = 0)],
+  ]
+  for (const [delay, action] of phases) {
+    galleryTimers.push(setTimeout(action, delay))
   }
 }
 
@@ -117,14 +144,24 @@ async function cancelCasinoJourney() {
   casinoTrigger.value?.focus({ preventScroll: true })
 }
 
+async function cancelGalleryJourney() {
+  if (!galleryJourney.value) return
+
+  clearGalleryTimers()
+  galleryJourney.value = 0
+  await nextTick()
+  exhibitsTrigger.value?.focus({ preventScroll: true })
+}
+
 function onJourneyKeydown(event: KeyboardEvent) {
   // Quand un jeu ou la galerie est ouvert, Échap relève de son propre overlay.
   if (immersive.value || casinoOpen.value || exhibitsOpen.value) return
   if (event.key !== 'Escape') return
-  if (!journey.value && !casinoJourney.value) return
+  if (!journey.value && !casinoJourney.value && !galleryJourney.value) return
   event.preventDefault()
   if (journey.value) cancelJourney()
-  else cancelCasinoJourney()
+  else if (casinoJourney.value) cancelCasinoJourney()
+  else cancelGalleryJourney()
 }
 
 // Si le jeu se ferme pendant que le parcours est encore affiché
@@ -140,6 +177,13 @@ watch(casinoOpen, (open) => {
   if (!open && casinoJourney.value) {
     clearCasinoTimers()
     casinoJourney.value = 0
+  }
+})
+
+watch(exhibitsOpen, (open) => {
+  if (!open && galleryJourney.value) {
+    clearGalleryTimers()
+    galleryJourney.value = 0
   }
 })
 
@@ -234,6 +278,7 @@ onBeforeUnmount(() => {
   if (timer) clearTimeout(timer)
   clearJourneyTimers()
   clearCasinoTimers()
+  clearGalleryTimers()
   window.removeEventListener('keydown', onJourneyKeydown)
   document.body.classList.remove('is-immersive')
 })
@@ -245,6 +290,7 @@ onBeforeUnmount(() => {
     :class="[
       journey ? `journey-${journey}` : '',
       casinoJourney ? `journey-right-${casinoJourney}` : '',
+      galleryJourney ? `journey-ground-${galleryJourney}` : '',
       { 'is-entering': immersive },
     ]"
     :inert="immersive || casinoOpen || exhibitsOpen"
@@ -288,7 +334,7 @@ onBeforeUnmount(() => {
       class="path path--ground"
       type="button"
       aria-haspopup="dialog"
-      @click="openExhibits"
+      @click="startGalleryJourney"
     >
       <span class="path__label">Rez-de-chaussée</span>
     </button>
