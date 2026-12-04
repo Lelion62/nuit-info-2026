@@ -20,15 +20,12 @@ const ROWS = 8
 const GAP = 36
 const TOP = 64
 const CX = 200
-const SETTLE_Y = 368
-/* Gravité (unités SVG / s²) : la bille accélère réellement en descendant. */
-const GRAVITY = 1900
+const STAKES = [10, 25, 50]
 
 /* Multiplicateurs = remboursement total de la mise (points fictifs) */
 const MULTS = [10, 4, 1.5, 0.7, 0.3, 0.7, 1.5, 4, 10] as const
 const BUCKET_FILLS = ['#D4AF6A', '#B08D57', '#6B6152', '#4A4337', '#33302B']
 const BUCKET_TEXTS = ['#1C1A17', '#1C1A17', '#F7F4EC', '#F7F4EC', '#F7F4EC']
-const STAKES = [10, 25, 50]
 
 function formatMult(m: number): string {
   return `×${String(m).replace('.', ',')}`
@@ -59,15 +56,54 @@ const buckets = MULTS.map((m, k) => ({
   textFill: BUCKET_TEXTS[Math.min(k, MULTS.length - 1 - k)],
 }))
 
+/* ============================================================
+   Physique 2D de la bille — timestep fixe, sous-pas, CCD.
+   La trajectoire résulte uniquement des lois du mouvement :
+   gravité, collisions balayées contre les clous (réflexion
+   selon la normale d'impact), restitution, frottements
+   tangentiels et traînée de l'air. Le hasard n'intervient que
+   dans les conditions initiales du lâcher, jamais dans les
+   rebonds.
+   ============================================================ */
+const GRAVITY = 850 // u/s² — accélération progressive naturelle
+const BALL_R = 8
+const PEG_R = 3.5
+const REST_PEG = 0.55 // restitution normale clou (perte d'énergie au choc)
+const MU_PEG = 0.985 // conservation tangentielle (inertie du mouvement)
+const REST_WALL = 0.5
+const MU_WALL = 0.9
+const REST_FLOOR = 0.35
+const MU_FLOOR = 0.75
+const AIR_DRAG = 0.12 // traînée de l'air, par seconde
+const DT = 1 / 240 // pas de simulation fixe (s)
+const MAX_FRAME_DT = 0.05
+const MAX_SUBSTEPS = 24
+const WALL_L = 24 + BALL_R
+const WALL_R = 376 - BALL_R
+const BUCKET_TOP = 344
+const BUCKET_REST_Y = 368
+const DROP_Y = 40
+const MAX_SIM = 9 // garde-fou (secondes de simulation)
+
 /* --- État --- */
 const stake = ref(50)
 const isDropping = ref(false)
-const ball = ref({ x: CX, y: 46 })
+const ball = ref({ x: CX, y: DROP_Y })
 const hitBucket = ref<number | null>(null)
 const status = ref('Choisissez votre mise, puis lâchez la bille.')
 const drops = ref(0)
 const best = ref<number | null>(null)
-let raf = 0
+
+let px = CX
+let py = DROP_Y
+let pvx = 0
+let pvy = 0
+let simTime = 0
+let bucketIndex: number | null = null
+let settled = false
+let acc = 0
+let last = 0
+let rafId = 0
 let settleTimer: ReturnType<typeof setTimeout> | undefined
 let reduceMotion = false
 
@@ -85,7 +121,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  cancelAnimationFrame(raf)
+  cancelAnimationFrame(rafId)
   clearTimeout(settleTimer)
 })
 
@@ -96,9 +132,136 @@ function selectStake(value: number) {
   status.value = `Mise sélectionnée : ${value} points par bille.`
 }
 
-/* Temps de chute pour parcourir dy avec une vitesse initiale vy0 sous gravité. */
-function fallTime(dy: number, vy0: number): number {
-  return (-vy0 + Math.sqrt(Math.max(0, vy0 * vy0 + 2 * GRAVITY * dy))) / GRAVITY
+/* Réflexion : la composante normale est renvoyée amortie (restitution),
+   la composante tangentielle conserve l'inertie (frottement). */
+function bounce(nx: number, ny: number, e: number, mu: number) {
+  const vn = pvx * nx + pvy * ny
+  if (vn >= 0) return // la bille s'éloigne déjà de la surface
+  const vtx = pvx - vn * nx
+  const vty = pvy - vn * ny
+  pvx = vtx * mu - vn * e * nx
+  pvy = vty * mu - vn * e * ny
+}
+
+function stepPhysics(dt: number) {
+  simTime += dt
+
+  // Traînée de l'air puis gravité : accélération progressive.
+  const drag = Math.max(0, 1 - AIR_DRAG * dt)
+  pvx *= drag
+  pvy = pvy * drag + GRAVITY * dt
+
+  // Déplacement balayé : on résout le premier impact sur [P, P + V·dt].
+  let remaining = dt
+  let guard = 0
+  while (remaining > 1e-6 && guard++ < 8) {
+    let bestT = remaining
+    let bestNx = 0
+    let bestNy = 0
+    let hit = false
+
+    for (const peg of pegs) {
+      const dy = peg.y - py
+      if (dy < -60 || dy > 60) continue
+      const dx = peg.x - px
+      const rSum = BALL_R + PEG_R
+      const c0 = dx * dx + dy * dy - rSum * rSum
+      if (c0 < 0) {
+        // Chevauchement résiduel : dépénétration le long de la normale.
+        const d = Math.hypot(dx, dy) || 1
+        const nx = -dx / d
+        const ny = -dy / d
+        px = peg.x + nx * (rSum + 0.05)
+        py = peg.y + ny * (rSum + 0.05)
+        bounce(nx, ny, REST_PEG, MU_PEG)
+        continue
+      }
+      const a = pvx * pvx + pvy * pvy
+      if (a < 1e-8) continue
+      const b = 2 * (dx * pvx + dy * pvy)
+      const disc = b * b - 4 * a * c0
+      if (disc < 0) continue
+      const t = (-b - Math.sqrt(disc)) / (2 * a)
+      if (t < 0 || t > bestT) continue
+      // Normale au point d'impact (géométrie exacte du contact).
+      const ix = px + pvx * t - peg.x
+      const iy = py + pvy * t - peg.y
+      const il = Math.hypot(ix, iy) || 1
+      bestT = t
+      bestNx = ix / il
+      bestNy = iy / il
+      hit = true
+    }
+
+    if (hit) {
+      // Avancer exactement jusqu'au contact, puis répondre.
+      px += pvx * bestT
+      py += pvy * bestT
+      remaining -= bestT
+      bounce(bestNx, bestNy, REST_PEG, MU_PEG)
+      // Micro-dépénétration pour éviter le collage au clou.
+      px += bestNx * 0.05
+      py += bestNy * 0.05
+    } else {
+      px += pvx * remaining
+      py += pvy * remaining
+      remaining = 0
+    }
+
+    // Parois du cadre.
+    if (px < WALL_L) {
+      px = WALL_L
+      pvx = Math.abs(pvx) * REST_WALL
+      bounce(1, 0, REST_WALL, MU_WALL)
+    } else if (px > WALL_R) {
+      px = WALL_R
+      pvx = -Math.abs(pvx) * REST_WALL
+      bounce(-1, 0, REST_WALL, MU_WALL)
+    }
+
+    // Entrée dans une case : la plus proche du point de passage.
+    if (bucketIndex === null && py >= BUCKET_TOP) {
+      bucketIndex = Math.max(0, Math.min(8, Math.round((px - 56) / GAP)))
+    }
+
+    if (bucketIndex !== null) {
+      const left = 41 + bucketIndex * GAP
+      const right = 63 + bucketIndex * GAP
+      if (px < left) {
+        px = left
+        bounce(1, 0, REST_WALL, MU_WALL)
+      } else if (px > right) {
+        px = right
+        bounce(-1, 0, REST_WALL, MU_WALL)
+      }
+      if (py < BUCKET_TOP - BALL_R) {
+        py = BUCKET_TOP - BALL_R
+        pvy = Math.abs(pvy) * 0.3
+      }
+      if (py > BUCKET_REST_Y) {
+        py = BUCKET_REST_Y
+        pvx *= MU_FLOOR
+        if (Math.abs(pvy) < 45) {
+          pvx = 0
+          pvy = 0
+          settled = true
+        } else {
+          pvy = -pvy * REST_FLOOR
+          bounce(0, -1, REST_FLOOR, MU_FLOOR)
+        }
+      }
+    }
+  }
+}
+
+function resolveIntoNearestBucket() {
+  const k = Math.max(0, Math.min(8, Math.round((px - 56) / GAP)))
+  px = buckets[k].cx
+  py = BUCKET_REST_Y
+  pvx = 0
+  pvy = 0
+  bucketIndex = k
+  settled = true
 }
 
 function drop() {
@@ -109,91 +272,62 @@ function drop() {
   emit('drop', stake.value)
   status.value = 'La bille descend…'
 
-  /* Les déviations gauche/droite (50/50 à chaque clou) sont tirées au sort
-     à l'avance : l'aléatoire des gains reste équitable, la physique ne fait
-     que l'animer. */
-  const path: number[] = []
-  let rights = 0
-  for (let i = 1; i <= ROWS; i++) {
-    if (Math.random() < 0.5) rights++
-    path.push(200 + (2 * rights - i) * (GAP / 2))
-  }
-  const bucketIndex = rights
+  /* Conditions initiales : seules variables du système — comme une main
+     qui lâche la bille un peu différemment à chaque fois. Tout le reste
+     de la trajectoire est déterminé par la physique. */
+  px = CX + (Math.random() * 2 - 1) * 9
+  py = DROP_Y
+  pvx = (Math.random() * 2 - 1) * 35
+  pvy = 0
+  simTime = 0
+  bucketIndex = null
+  settled = false
+  acc = 0
+  ball.value = { x: px, y: py }
 
   if (reduceMotion) {
-    ball.value = { x: buckets[bucketIndex].cx, y: SETTLE_Y }
+    while (!settled && simTime < MAX_SIM) stepPhysics(DT)
+    if (!settled) resolveIntoNearestBucket()
+    ball.value = { x: px, y: py }
     hitBucket.value = bucketIndex
-    finish(bucketIndex)
+    settleTimer = setTimeout(() => finish(bucketIndex ?? 0), 200)
     return
   }
 
-  /* Physique segment par segment : chute accélérée, rebond amorti sur chaque
-     clou, dérive horizontale en ease-out avec une légère oscillation.
-     Les durées sont en secondes ; les horodatages rAF en ms — conversion
-     explicite au calcul de u. */
-  let y0 = 46
-  let vy0 = 60
-  let seg = 0
-  let bounced = false
-  let wob = 1.5 + Math.random() * 3
-  let segStart = performance.now()
-  let duration = fallTime(TOP - y0, vy0)
-  ball.value = { x: CX, y: y0 }
+  last = performance.now()
+  rafId = requestAnimationFrame(frame)
+}
 
-  const frame = (now: number) => {
-    /* La bille part de l'endroit où elle a frappé le clou précédent (X[seg-1])
-       et rejoint sa nouvelle position après déviation (X[seg]). */
-    const fromX = seg <= 1 ? CX : path[seg - 2]
-    const toX = seg === 0 ? CX : seg < ROWS ? path[seg - 1] : path[ROWS - 1]
-    const targetY = seg < ROWS ? TOP + seg * GAP : SETTLE_Y
-    const u = Math.min(1, (now - segStart) / (duration * 1000))
-    const ease = 1 - (1 - u) * (1 - u)
-    const t = u * duration
-    const wobble = Math.sin(u * Math.PI) * wob
+function frame(now: number) {
+  const frameDt = Math.min(MAX_FRAME_DT, (now - last) / 1000)
+  last = now
+  acc += frameDt
 
-    ball.value = {
-      x: fromX + (toX - fromX) * ease + wobble,
-      y: y0 + vy0 * t + 0.5 * GRAVITY * t * t,
-    }
+  let substeps = 0
+  while (acc >= DT && substeps < MAX_SUBSTEPS && !settled) {
+    stepPhysics(DT)
+    acc -= DT
+    substeps++
+  }
+  if (substeps === MAX_SUBSTEPS) acc = 0 // évite l'emballement après un onglet figé
 
-    if (u < 1) {
-      raf = requestAnimationFrame(frame)
-      return
-    }
+  ball.value = { x: px, y: py }
 
-    /* Impact */
-    const vyImpact = vy0 + GRAVITY * duration
-    y0 = targetY
-
-    if (seg < ROWS) {
-      /* Rebond amorti sur le clou, d'intensité aléatoire : le rythme varie. */
-      vy0 = -vyImpact * (0.08 + Math.random() * 0.18)
-      seg++
-      wob = 1.5 + Math.random() * 3
-      duration = fallTime((seg < ROWS ? TOP + seg * GAP : SETTLE_Y) - y0, vy0)
-      segStart = now
-      raf = requestAnimationFrame(frame)
-      return
-    }
-
-    if (!bounced && vyImpact > 90) {
-      /* Petit rebond dans la case avant de se reposer. */
-      bounced = true
-      vy0 = -vyImpact * 0.26
-      wob = 0
-      duration = fallTime(0, vy0)
-      segStart = now
-      raf = requestAnimationFrame(frame)
-      return
-    }
-
-    /* Repos. */
-    ball.value = { x: buckets[bucketIndex].cx, y: SETTLE_Y }
+  if (settled) {
     hitBucket.value = bucketIndex
-    settleTimer = setTimeout(() => finish(bucketIndex), 300)
+    settleTimer = setTimeout(() => finish(bucketIndex ?? 0), 250)
+    return
   }
 
-  raf = requestAnimationFrame(frame)
+  if (simTime >= MAX_SIM) {
+    resolveIntoNearestBucket()
+    ball.value = { x: px, y: py }
+    hitBucket.value = bucketIndex
+    settleTimer = setTimeout(() => finish(bucketIndex ?? 0), 250)
+    return
+  }
+
+  rafId = requestAnimationFrame(frame)
 }
 
 function finish(bucket: number) {
@@ -303,7 +437,8 @@ function finish(bucket: number) {
     <details class="rules">
       <summary>Règles du plinko</summary>
       <ul>
-        <li>La bille dévie à gauche ou à droite à chaque rangée de clous.</li>
+        <li>Chaque impact sur un clou renvoie la bille selon son angle d’arrivée.</li>
+        <li>Les rebonds obéissent à la physique : rien n’est précalculé.</li>
         <li>Les cases des bords paient plus que celles du centre.</li>
         <li>Le multiplicateur rembourse la mise : gain net = mise × multiplicateur − mise.</li>
       </ul>
