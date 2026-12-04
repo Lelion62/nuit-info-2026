@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import CasinoFloor from './CasinoFloor.vue'
 import Game from './Game.vue'
 import HallExhibits from './HallExhibits.vue'
 import IceMazeGame from './IceMazeGame.vue'
+import { useCasinoBalance } from '../composables/useCasinoBalance'
 import MuseumGalleryArt from './scenes/MuseumGalleryArt.vue'
 import MuseumHallArt from './scenes/MuseumHallArt.vue'
 
@@ -26,11 +28,19 @@ const casinoOpen = ref(false)
 const casinoOverlay = ref<HTMLElement | null>(null)
 const casinoTrigger = ref<HTMLButtonElement | null>(null)
 
+// Salle des machines et guichet : le guichet remet 500 points à la première
+// descente de l'escalier droit (par session), ensuite on passe simplement à côté.
+const casinoFloorOpen = ref(false)
+const floorFocus = ref<string | null>(null)
+const tellerMessage = ref(false)
+const { granted, grant } = useCasinoBalance()
+
 const exhibitsOpen = ref(false)
 const exhibitsTrigger = ref<HTMLButtonElement | null>(null)
 
 function openExhibits() {
   if (journey.value || casinoJourney.value || immersive.value || casinoOpen.value) return
+  if (casinoFloorOpen.value) return
   exhibitsOpen.value = true
   document.body.classList.add('is-immersive')
 }
@@ -52,6 +62,10 @@ const journeyTimers: ReturnType<typeof setTimeout>[] = []
 const casinoJourney = ref(0)
 const casinoTimers: ReturnType<typeof setTimeout>[] = []
 
+// Parcours vers la galerie du rez-de-chaussée : avancée courte vers le couloir.
+const galleryJourney = ref(0)
+const galleryTimers: ReturnType<typeof setTimeout>[] = []
+
 function clearJourneyTimers() {
   for (const t of journeyTimers) clearTimeout(t)
   journeyTimers.length = 0
@@ -62,9 +76,14 @@ function clearCasinoTimers() {
   casinoTimers.length = 0
 }
 
+function clearGalleryTimers() {
+  for (const t of galleryTimers) clearTimeout(t)
+  galleryTimers.length = 0
+}
+
 function startJourney() {
   if (journey.value || immersive.value) return
-  if (casinoJourney.value || casinoOpen.value || exhibitsOpen.value) return
+  if (casinoJourney.value || casinoOpen.value || exhibitsOpen.value || galleryJourney.value) return
 
   journey.value = 1
   const phases: [number, () => void][] = [
@@ -82,20 +101,75 @@ function startJourney() {
 }
 
 function startCasinoJourney() {
-  if (casinoJourney.value || casinoOpen.value) return
+  if (casinoJourney.value || casinoOpen.value || casinoFloorOpen.value) return
   if (journey.value || immersive.value || exhibitsOpen.value) return
+  if (galleryJourney.value) return
 
   casinoJourney.value = 1
   const phases: [number, () => void][] = [
     [1200, () => (casinoJourney.value = 2)],
-    [2700, () => (casinoJourney.value = 3)],
-    [4000, () => (casinoJourney.value = 4)],
-    [5000, () => (casinoJourney.value = 5)],
-    [5600, () => openCasino()],
-    [7200, () => (casinoJourney.value = 0)],
+    // Le guichet : à la première descente, il remet les points (cartel annoncé).
+    [
+      2700,
+      () => {
+        casinoJourney.value = 3
+        if (!granted.value) {
+          grant()
+          tellerMessage.value = true
+        }
+      },
+    ],
+    // Puis on continue d'avancer : approche du guichet, le cartel s'estompe…
+    [
+      4700,
+      () => {
+        tellerMessage.value = false
+        casinoJourney.value = 4
+      },
+    ],
+    // …et la salle des machines se fond par-dessus l'allée.
+    [
+      5900,
+      () => {
+        casinoJourney.value = 0
+        casinoFloorOpen.value = true
+      },
+    ],
   ]
   for (const [delay, action] of phases) {
     casinoTimers.push(setTimeout(action, delay))
+  }
+}
+
+function closeFloor() {
+  if (!casinoFloorOpen.value) return
+  casinoFloorOpen.value = false
+  floorFocus.value = null
+  nextTick(() => casinoTrigger.value?.focus({ preventScroll: true }))
+}
+
+// La salle signale la borne choisie : le zoom se joue pendant que le voile
+// du jeu monte — aucun délai, aucun timer entre les deux.
+function selectMachine(id: string) {
+  if (id !== 'roulette' || casinoOpen.value) return
+  floorFocus.value = id
+  openCasino()
+}
+
+// Parcours RDC : avancée courte (2 phases) puis ouverture franche de la galerie.
+function startGalleryJourney() {
+  if (galleryJourney.value || exhibitsOpen.value) return
+  if (journey.value || casinoJourney.value || immersive.value || casinoOpen.value) return
+
+  galleryJourney.value = 1
+  const phases: [number, () => void][] = [
+    [1200, () => (galleryJourney.value = 2)],
+    [2400, () => openExhibits()],
+    // L'avancée reste figée sous le voile jusqu'à son opacité pleine.
+    [4000, () => (galleryJourney.value = 0)],
+  ]
+  for (const [delay, action] of phases) {
+    galleryTimers.push(setTimeout(action, delay))
   }
 }
 
@@ -117,14 +191,24 @@ async function cancelCasinoJourney() {
   casinoTrigger.value?.focus({ preventScroll: true })
 }
 
+async function cancelGalleryJourney() {
+  if (!galleryJourney.value) return
+
+  clearGalleryTimers()
+  galleryJourney.value = 0
+  await nextTick()
+  exhibitsTrigger.value?.focus({ preventScroll: true })
+}
+
 function onJourneyKeydown(event: KeyboardEvent) {
   // Quand un jeu ou la galerie est ouvert, Échap relève de son propre overlay.
-  if (immersive.value || casinoOpen.value || exhibitsOpen.value) return
+  if (immersive.value || casinoOpen.value || exhibitsOpen.value || casinoFloorOpen.value) return
   if (event.key !== 'Escape') return
-  if (!journey.value && !casinoJourney.value) return
+  if (!journey.value && !casinoJourney.value && !galleryJourney.value) return
   event.preventDefault()
   if (journey.value) cancelJourney()
-  else cancelCasinoJourney()
+  else if (casinoJourney.value) cancelCasinoJourney()
+  else cancelGalleryJourney()
 }
 
 // Si le jeu se ferme pendant que le parcours est encore affiché
@@ -140,6 +224,13 @@ watch(casinoOpen, (open) => {
   if (!open && casinoJourney.value) {
     clearCasinoTimers()
     casinoJourney.value = 0
+  }
+})
+
+watch(exhibitsOpen, (open) => {
+  if (!open && galleryJourney.value) {
+    clearGalleryTimers()
+    galleryJourney.value = 0
   }
 })
 
@@ -190,8 +281,11 @@ async function closeCasino() {
   casinoOpen.value = false
   if (!immersive.value && !exhibitsOpen.value) document.body.classList.remove('is-immersive')
 
+  // Depuis la salle des machines, la caméra recule : le focus retourne à la borne
+  // (géré par le watch de gameOpen dans CasinoFloor).
+  if (casinoFloorOpen.value) floorFocus.value = null
   await nextTick()
-  casinoTrigger.value?.focus({ preventScroll: true })
+  if (!casinoFloorOpen.value) casinoTrigger.value?.focus({ preventScroll: true })
 }
 
 function onOverlayKeydown(event: KeyboardEvent, which: 'maze' | 'casino') {
@@ -234,6 +328,7 @@ onBeforeUnmount(() => {
   if (timer) clearTimeout(timer)
   clearJourneyTimers()
   clearCasinoTimers()
+  clearGalleryTimers()
   window.removeEventListener('keydown', onJourneyKeydown)
   document.body.classList.remove('is-immersive')
 })
@@ -245,17 +340,25 @@ onBeforeUnmount(() => {
     :class="[
       journey ? `journey-${journey}` : '',
       casinoJourney ? `journey-right-${casinoJourney}` : '',
+      galleryJourney ? `journey-ground-${galleryJourney}` : '',
       { 'is-entering': immersive },
     ]"
-    :inert="immersive || casinoOpen || exhibitsOpen"
+    :inert="immersive || casinoOpen || exhibitsOpen || casinoFloorOpen"
   >
     <MuseumHallArt />
     <div class="scene__veil scene__veil--soft" aria-hidden="true"></div>
-    <Transition name="gallery-fade">
+    <Transition name="gallery-fade" :duration="{ enter: 800, leave: 300 }">
       <MuseumGalleryArt
-        v-if="journey >= 2 || casinoJourney >= 2"
+        v-if="journey >= 2 || casinoJourney >= 2 || casinoFloorOpen"
         :game="casinoJourney >= 2 ? 'roulette' : 'maze'"
       />
+    </Transition>
+
+    <!-- Cartel du guichet : annoncé aux lecteurs d'écran, visible pendant la pause -->
+    <Transition name="gallery-fade">
+      <p v-if="tellerMessage" class="teller-card" role="status">
+        Le guichet vous remet <strong>500 points</strong>. Bonne chance.
+      </p>
     </Transition>
 
     <div class="scene__copy scene__copy--hall">
@@ -288,7 +391,7 @@ onBeforeUnmount(() => {
       class="path path--ground"
       type="button"
       aria-haspopup="dialog"
-      @click="openExhibits"
+      @click="startGalleryJourney"
     >
       <span class="path__label">Rez-de-chaussée</span>
     </button>
@@ -309,6 +412,18 @@ onBeforeUnmount(() => {
 
   <Teleport to="body">
     <HallExhibits v-if="exhibitsOpen" @close="closeExhibits" />
+
+    <!-- Durée explicite : les classes de transition partent après le délai,
+         sans dépendre d'un transitionend qui peut ne jamais se déclencher. -->
+    <Transition name="floor-slide" :duration="{ enter: 800, leave: 400 }">
+      <CasinoFloor
+        v-if="casinoFloorOpen"
+        :game-open="immersive || casinoOpen"
+        :focus-machine="floorFocus"
+        @select="selectMachine"
+        @close="closeFloor"
+      />
+    </Transition>
 
     <div
       v-if="immersive"

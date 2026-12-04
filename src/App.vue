@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import LegalNotices from './components/LegalNotices.vue'
 import MuseumExterior from './components/MuseumExterior.vue'
 import MuseumHall from './components/MuseumHall.vue'
 import Game from './components/Game.vue'
@@ -8,6 +9,8 @@ import Game from './components/Game.vue'
 const progress = ref(0)
 const veil = ref(0)
 const entered = ref(false)
+const locked = ref(false)
+let lockTimer: ReturnType<typeof setTimeout> | undefined
 const casino = ref<HTMLElement | null>(null)
 const gameOpen = ref(false)
 let observer: IntersectionObserver | undefined
@@ -31,13 +34,32 @@ function update() {
   frame = 0
   const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
   // Verrou aux extrémités : ni ciel au-dessus de 0, ni sol en dessous du max.
-  const y = Math.min(max, Math.max(0, window.scrollY))
-  if (y !== window.scrollY) window.scrollTo(0, y)
+  let y = Math.min(max, Math.max(0, window.scrollY))
+  // Une fois le scroll verrouillé (voir plus bas), la scène reste au maximum.
+  if (locked.value && y < max) {
+    y = max
+    window.scrollTo(0, y)
+  }
   const p = y / max
   progress.value = p
-  // Voile noir au milieu de la traversée pour masquer le fondu entre les deux scènes.
-  veil.value = Math.max(0, 1 - Math.abs(p - 0.5) * 4)
+  // Voile noir au seuil de la porte pour masquer le basculement des scènes.
+  veil.value = Math.max(0, 1 - Math.abs(p - 0.75) * 3.5)
   entered.value = p > 0.72
+  // Lock différé du scroll : dès que l'utilisateur touche le maximum, ou
+  // après un court délai dans le hall — on ne ressort pas du musée.
+  if (!locked.value && entered.value) {
+    if (p >= 0.995) setLocked(max)
+    else if (!lockTimer) lockTimer = setTimeout(() => setLocked(max), 6000)
+  }
+}
+
+function setLocked(max: number) {
+  locked.value = true
+  if (lockTimer) {
+    clearTimeout(lockTimer)
+    lockTimer = undefined
+  }
+  window.scrollTo(0, max)
 }
 
 function onScroll() {
@@ -92,6 +114,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('touchstart', cancelEnterAnimation)
   if (frame) cancelAnimationFrame(frame)
   cancelEnterAnimation()
+  if (lockTimer) clearTimeout(lockTimer)
 })
 </script>
 
@@ -111,5 +134,7 @@ onBeforeUnmount(() => {
 
       <div class="experience__veil" aria-hidden="true"></div>
     </div>
+
+    <LegalNotices />
   </main>
 </template>

@@ -7,6 +7,9 @@ const columns = [
   { x: 432, y: 250, w: 38, h: 475 },
 ]
 
+// Perspective à un point de fuite : les marches rapprochées sont plus grandes
+// que celles proches du fond. Le style est soigné : giron de marche en
+// dégradé, nez contrasté et arête dorée fine sur chaque contremarche.
 const steps = Array.from({ length: 9 }, (_, i) => ({
   x: 70 + i * 58,
   y: 832 - i * 15,
@@ -64,6 +67,10 @@ const galleryMarkers = [1, 2, 3, 4]
       <linearGradient id="hall-beam" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stop-color="#F0D9A6" stop-opacity="0.24" />
         <stop offset="100%" stop-color="#F0D9A6" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="hall-step" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#8A7D68" />
+        <stop offset="100%" stop-color="#6E6350" />
       </linearGradient>
       <radialGradient id="hall-pool" cx="50%" cy="50%" r="50%">
         <stop offset="0%" stop-color="#F0D9A6" stop-opacity="0.36" />
@@ -205,13 +212,14 @@ const galleryMarkers = [1, 2, 3, 4]
       <g v-for="(step, i) in steps" :key="i">
         <polygon
           :points="`${step.x},${step.y} ${step.x + step.w},${step.y - 8} ${step.x + step.w - 14},${step.y - 8 - step.h} ${step.x + 14},${step.y - step.h}`"
-          fill="#7A6F5C"
+          fill="url(#hall-step)"
         />
         <polygon
           :points="`${step.x + 14},${step.y - step.h} ${step.x + step.w - 14},${step.y - 8 - step.h} ${step.x + step.w - 14},${step.y - 4 - step.h} ${step.x + 14},${step.y + 4 - step.h}`"
           fill="#332D25"
         />
-        <line :x1="step.x + 14" :y1="step.y - step.h" :x2="step.x + step.w - 14" :y2="step.y - 8 - step.h" stroke="#D4AF6A" stroke-width="2" opacity="0.45" />
+        <line :x1="step.x + 14" :y1="step.y - step.h" :x2="step.x + step.w - 14" :y2="step.y - 8 - step.h" stroke="#D4AF6A" stroke-width="2.5" opacity="0.55" />
+        <line :x1="step.x + 14" :y1="step.y + 4 - step.h" :x2="step.x + step.w - 14" :y2="step.y - step.h" stroke="#1C1814" stroke-width="1" opacity="0.4" />
       </g>
       <path d="M70 770 L600 650" fill="none" stroke="url(#hall-gold)" stroke-width="6" stroke-linecap="round" opacity="0.85" />
       <rect v-for="i in 5" :key="`post-${i}`" :x="100 + i * 110" :y="740 - i * 22" width="8" height="70" fill="#B08D57" opacity="0.8" />
@@ -221,13 +229,14 @@ const galleryMarkers = [1, 2, 3, 4]
       <g v-for="(step, i) in steps" :key="`mirror-step-${i}`">
         <polygon
           :points="`${step.x},${step.y} ${step.x + step.w},${step.y - 8} ${step.x + step.w - 14},${step.y - 8 - step.h} ${step.x + 14},${step.y - step.h}`"
-          fill="#7A6F5C"
+          fill="url(#hall-step)"
         />
         <polygon
           :points="`${step.x + 14},${step.y - step.h} ${step.x + step.w - 14},${step.y - 8 - step.h} ${step.x + step.w - 14},${step.y - 4 - step.h} ${step.x + 14},${step.y + 4 - step.h}`"
           fill="#332D25"
         />
-        <line :x1="step.x + 14" :y1="step.y - step.h" :x2="step.x + step.w - 14" :y2="step.y - 8 - step.h" stroke="#D4AF6A" stroke-width="2" opacity="0.45" />
+        <line :x1="step.x + 14" :y1="step.y - step.h" :x2="step.x + step.w - 14" :y2="step.y - 8 - step.h" stroke="#D4AF6A" stroke-width="2.5" opacity="0.55" />
+        <line :x1="step.x + 14" :y1="step.y + 4 - step.h" :x2="step.x + step.w - 14" :y2="step.y - step.h" stroke="#1C1814" stroke-width="1" opacity="0.4" />
       </g>
       <path d="M70 770 L600 650" fill="none" stroke="url(#hall-gold)" stroke-width="6" stroke-linecap="round" opacity="0.85" />
       <rect v-for="i in 5" :key="`mirror-post-${i}`" :x="100 + i * 110" :y="740 - i * 22" width="8" height="70" fill="#B08D57" opacity="0.8" />
