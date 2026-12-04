@@ -21,7 +21,7 @@
   width: 100%;
   max-width: 1100px;
   margin-inline: auto;
-  padding: clamp(18px, 2.6vw, 28px);
+  padding: clamp(20px, 2.6vw, 28px);
   border: 1px solid var(--im-line);
   border-radius: 4px;
   background: var(--im-ivory);
@@ -58,6 +58,118 @@
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
   pointer-events: none;
+}
+
+/* Ornements du cadre : rosettes de glace aux coins, losanges aux milieux
+   et ligne de perles le long du bandeau. Décoratifs uniquement. */
+.im__frame-ornaments {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.im__ornament {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+}
+
+.im__ornament--tl {
+  top: calc(var(--im-frame) / 2);
+  left: calc(var(--im-frame) / 2);
+  transform: translate(-50%, -50%);
+}
+
+.im__ornament--tr {
+  top: calc(var(--im-frame) / 2);
+  right: calc(var(--im-frame) / 2);
+  transform: translate(50%, -50%);
+}
+
+.im__ornament--bl {
+  bottom: calc(var(--im-frame) / 2);
+  left: calc(var(--im-frame) / 2);
+  transform: translate(-50%, 50%);
+}
+
+.im__ornament--br {
+  bottom: calc(var(--im-frame) / 2);
+  right: calc(var(--im-frame) / 2);
+  transform: translate(50%, 50%);
+}
+
+.im__ornament--mid {
+  width: 16px;
+  height: 16px;
+}
+
+.im__ornament--mt {
+  top: calc(var(--im-frame) / 2);
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.im__ornament--mb {
+  bottom: calc(var(--im-frame) / 2);
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.im__ornament--ml {
+  left: calc(var(--im-frame) / 2);
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.im__ornament--mr {
+  right: calc(var(--im-frame) / 2);
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.im__beading {
+  position: absolute;
+  background-image: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.95) 0 1px,
+    rgba(94, 151, 176, 0.55) 1.1px 1.9px,
+    rgba(94, 151, 176, 0) 2.1px
+  );
+  background-size: 14px 3px;
+  background-repeat: repeat-x;
+  background-position: center;
+}
+
+.im__beading--top {
+  top: calc(var(--im-frame) / 2 - 1.5px);
+  left: 30px;
+  right: 30px;
+  height: 3px;
+}
+
+.im__beading--bottom {
+  bottom: calc(var(--im-frame) / 2 - 1.5px);
+  left: 30px;
+  right: 30px;
+  height: 3px;
+}
+
+.im__beading--left {
+  left: calc(var(--im-frame) / 2 - 1.5px);
+  top: 30px;
+  bottom: 30px;
+  width: 3px;
+  background-size: 3px 14px;
+  background-repeat: repeat-y;
+}
+
+.im__beading--right {
+  right: calc(var(--im-frame) / 2 - 1.5px);
+  top: 30px;
+  bottom: 30px;
+  width: 3px;
+  background-size: 3px 14px;
+  background-repeat: repeat-y;
 }
 
 .im *,

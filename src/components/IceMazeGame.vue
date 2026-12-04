@@ -27,6 +27,87 @@ onBeforeUnmount(() => {
     role="region"
     aria-labelledby="ice-maze-title"
   >
+    <div class="im__frame-ornaments" aria-hidden="true">
+      <svg class="im__ornament im__ornament--tl" viewBox="0 0 28 28" fill="none" stroke="#5E97B0" stroke-width="1.4" stroke-linecap="round" focusable="false">
+        <circle cx="14" cy="14" r="12.6" fill="#D8EBF3" opacity="0.92" stroke="rgba(94, 151, 176, 0.5)" stroke-width="1"></circle>
+        <line x1="14" y1="4.5" x2="14" y2="23.5"></line>
+        <line x1="4.5" y1="14" x2="23.5" y2="14"></line>
+        <line x1="7.3" y1="7.3" x2="20.7" y2="20.7" opacity="0.75"></line>
+        <line x1="20.7" y1="7.3" x2="7.3" y2="20.7" opacity="0.75"></line>
+        <circle cx="14" cy="14" r="3" fill="#C9E4EE"></circle>
+        <circle cx="14" cy="14" r="1.1" fill="#FFFFFF" stroke="none"></circle>
+        <circle cx="14" cy="3.4" r="0.9" fill="#5E97B0" stroke="none"></circle>
+        <circle cx="14" cy="24.6" r="0.9" fill="#5E97B0" stroke="none"></circle>
+        <circle cx="3.4" cy="14" r="0.9" fill="#5E97B0" stroke="none"></circle>
+        <circle cx="24.6" cy="14" r="0.9" fill="#5E97B0" stroke="none"></circle>
+      </svg>
+      <svg class="im__ornament im__ornament--tr" viewBox="0 0 28 28" fill="none" stroke="#5E97B0" stroke-width="1.4" stroke-linecap="round" focusable="false">
+        <circle cx="14" cy="14" r="12.6" fill="#D8EBF3" opacity="0.92" stroke="rgba(94, 151, 176, 0.5)" stroke-width="1"></circle>
+        <line x1="14" y1="4.5" x2="14" y2="23.5"></line>
+        <line x1="4.5" y1="14" x2="23.5" y2="14"></line>
+        <line x1="7.3" y1="7.3" x2="20.7" y2="20.7" opacity="0.75"></line>
+        <line x1="20.7" y1="7.3" x2="7.3" y2="20.7" opacity="0.75"></line>
+        <circle cx="14" cy="14" r="3" fill="#C9E4EE"></circle>
+        <circle cx="14" cy="14" r="1.1" fill="#FFFFFF" stroke="none"></circle>
+        <circle cx="14" cy="3.4" r="0.9" fill="#5E97B0" stroke="none"></circle>
+        <circle cx="14" cy="24.6" r="0.9" fill="#5E97B0" stroke="none"></circle>
+        <circle cx="3.4" cy="14" r="0.9" fill="#5E97B0" stroke="none"></circle>
+        <circle cx="24.6" cy="14" r="0.9" fill="#5E97B0" stroke="none"></circle>
+      </svg>
+      <svg class="im__ornament im__ornament--bl" viewBox="0 0 28 28" fill="none" stroke="#5E97B0" stroke-width="1.4" stroke-linecap="round" focusable="false">
+        <circle cx="14" cy="14" r="12.6" fill="#D8EBF3" opacity="0.92" stroke="rgba(94, 151, 176, 0.5)" stroke-width="1"></circle>
+        <line x1="14" y1="4.5" x2="14" y2="23.5"></line>
+        <line x1="4.5" y1="14" x2="23.5" y2="14"></line>
+        <line x1="7.3" y1="7.3" x2="20.7" y2="20.7" opacity="0.75"></line>
+        <line x1="20.7" y1="7.3" x2="7.3" y2="20.7" opacity="0.75"></line>
+        <circle cx="14" cy="14" r="3" fill="#C9E4EE"></circle>
+        <circle cx="14" cy="14" r="1.1" fill="#FFFFFF" stroke="none"></circle>
+        <circle cx="14" cy="3.4" r="0.9" fill="#5E97B0" stroke="none"></circle>
+        <circle cx="14" cy="24.6" r="0.9" fill="#5E97B0" stroke="none"></circle>
+        <circle cx="3.4" cy="14" r="0.9" fill="#5E97B0" stroke="none"></circle>
+        <circle cx="24.6" cy="14" r="0.9" fill="#5E97B0" stroke="none"></circle>
+      </svg>
+      <svg class="im__ornament im__ornament--br" viewBox="0 0 28 28" fill="none" stroke="#5E97B0" stroke-width="1.4" stroke-linecap="round" focusable="false">
+        <circle cx="14" cy="14" r="12.6" fill="#D8EBF3" opacity="0.92" stroke="rgba(94, 151, 176, 0.5)" stroke-width="1"></circle>
+        <line x1="14" y1="4.5" x2="14" y2="23.5"></line>
+        <line x1="4.5" y1="14" x2="23.5" y2="14"></line>
+        <line x1="7.3" y1="7.3" x2="20.7" y2="20.7" opacity="0.75"></line>
+        <line x1="20.7" y1="7.3" x2="7.3" y2="20.7" opacity="0.75"></line>
+        <circle cx="14" cy="14" r="3" fill="#C9E4EE"></circle>
+        <circle cx="14" cy="14" r="1.1" fill="#FFFFFF" stroke="none"></circle>
+        <circle cx="14" cy="3.4" r="0.9" fill="#5E97B0" stroke="none"></circle>
+        <circle cx="14" cy="24.6" r="0.9" fill="#5E97B0" stroke="none"></circle>
+        <circle cx="3.4" cy="14" r="0.9" fill="#5E97B0" stroke="none"></circle>
+        <circle cx="24.6" cy="14" r="0.9" fill="#5E97B0" stroke="none"></circle>
+      </svg>
+
+      <svg class="im__ornament im__ornament--mid im__ornament--mt" viewBox="0 0 16 16" fill="none" stroke="#5E97B0" stroke-width="1.3" stroke-linejoin="round" focusable="false">
+        <circle cx="8" cy="8" r="6.8" fill="#D8EBF3" opacity="0.92" stroke="none"></circle>
+        <path d="M8 2.2 13.8 8 8 13.8 2.2 8Z"></path>
+        <circle cx="8" cy="8" r="1.5" fill="#C9E4EE"></circle>
+      </svg>
+      <svg class="im__ornament im__ornament--mid im__ornament--mb" viewBox="0 0 16 16" fill="none" stroke="#5E97B0" stroke-width="1.3" stroke-linejoin="round" focusable="false">
+        <circle cx="8" cy="8" r="6.8" fill="#D8EBF3" opacity="0.92" stroke="none"></circle>
+        <path d="M8 2.2 13.8 8 8 13.8 2.2 8Z"></path>
+        <circle cx="8" cy="8" r="1.5" fill="#C9E4EE"></circle>
+      </svg>
+      <svg class="im__ornament im__ornament--mid im__ornament--ml" viewBox="0 0 16 16" fill="none" stroke="#5E97B0" stroke-width="1.3" stroke-linejoin="round" focusable="false">
+        <circle cx="8" cy="8" r="6.8" fill="#D8EBF3" opacity="0.92" stroke="none"></circle>
+        <path d="M8 2.2 13.8 8 8 13.8 2.2 8Z"></path>
+        <circle cx="8" cy="8" r="1.5" fill="#C9E4EE"></circle>
+      </svg>
+      <svg class="im__ornament im__ornament--mid im__ornament--mr" viewBox="0 0 16 16" fill="none" stroke="#5E97B0" stroke-width="1.3" stroke-linejoin="round" focusable="false">
+        <circle cx="8" cy="8" r="6.8" fill="#D8EBF3" opacity="0.92" stroke="none"></circle>
+        <path d="M8 2.2 13.8 8 8 13.8 2.2 8Z"></path>
+        <circle cx="8" cy="8" r="1.5" fill="#C9E4EE"></circle>
+      </svg>
+
+      <span class="im__beading im__beading--top"></span>
+      <span class="im__beading im__beading--bottom"></span>
+      <span class="im__beading im__beading--left"></span>
+      <span class="im__beading im__beading--right"></span>
+    </div>
+
     <header class="im__header">
       <button class="im__exit" type="button" @click="emit('exit')">
         <svg
