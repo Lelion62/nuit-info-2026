@@ -359,6 +359,260 @@
   will-change: transform;
 }
 
+/* --- Machine à sous « Le Bandit Manchot » --- */
+.slots-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.slots-machine {
+  position: relative;
+  width: min(100%, 320px);
+  margin: 0 auto;
+  padding: 16px 16px 20px;
+  border: 1px solid rgba(212, 175, 106, 0.55);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #2a241d 0%, #17130f 70%, #100e0b 100%);
+  box-shadow: inset 0 2px 0 rgba(240, 217, 166, 0.18), inset 0 -3px 8px rgba(0, 0, 0, 0.55);
+}
+
+.slots-marquee {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.slots-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--gold);
+  opacity: 0.8;
+}
+
+.slots-marquee__title {
+  margin: 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--gold);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.slots-window {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border: 2px solid #8e8068;
+  border-radius: 4px;
+  background: #0b0a08;
+  overflow: hidden;
+}
+
+.reel {
+  position: relative;
+  flex: 1;
+  height: 168px; /* 3 × 56px — CELL dans SlotsGame.vue */
+  overflow: hidden;
+  border: 1px solid #2a241d;
+  border-radius: 2px;
+  background: #17140f;
+}
+
+.reel__strip {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+.reel__strip--animated {
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.12, 0.68, 0.14, 1);
+}
+
+.reel__cell {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  flex: none;
+  border-bottom: 1px solid #221e18;
+}
+
+.reel__cell .slot-symbol {
+  width: 34px;
+  height: 34px;
+}
+
+/* Vitre : reflet fixe pour l'illusion de cylindre */
+.reel__glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(247, 244, 236, 0.1) 0%,
+    rgba(247, 244, 236, 0.02) 34%,
+    rgba(0, 0, 0, 0.32) 100%
+  );
+}
+
+.slots-payline {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  background: var(--gold);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 250ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.slots-payline--hit {
+  opacity: 0.9;
+  box-shadow: 0 0 12px rgba(212, 175, 106, 0.55);
+}
+
+.slots-lcd {
+  min-height: 1.8em;
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border: 1px solid #8e8068;
+  border-radius: 2px;
+  background: #0b0a08;
+  color: var(--gold);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Levier : vraie cible tactile à droite du cabinet */
+.slots-lever {
+  position: absolute;
+  top: 38%;
+  right: -44px;
+  width: 44px;
+  height: 132px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.slots-lever:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.slots-lever:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.slots-lever__stick {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  width: 8px;
+  height: 74px;
+  transform: translateX(-50%);
+  transform-origin: bottom center;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #f0d9a6, #b08d57 55%, #6b6152);
+  transition: transform 350ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.slots-lever__ball {
+  position: absolute;
+  bottom: 84px;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #f0d9a6, #b08d57 60%, #6b6152);
+  transition: bottom 350ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.slots-lever--pulled .slots-lever__stick {
+  transform: translateX(-50%) rotate(46deg);
+}
+
+.slots-lever--pulled .slots-lever__ball {
+  bottom: 62px;
+}
+
+.slots-tray {
+  width: 128px;
+  height: 14px;
+  margin: 14px auto 0;
+  border: 1px solid var(--gold-deep);
+  border-radius: 0 0 8px 8px;
+  background: #0b0a08;
+}
+
+.slot-symbol {
+  display: block;
+}
+
+/* Table des gains */
+.payout {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(212, 175, 106, 0.25);
+}
+
+.payout__label {
+  margin: 0 0 8px;
+  color: var(--gold);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.payout__list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payout__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: rgba(247, 244, 236, 0.85);
+  font-size: 0.8125rem;
+}
+
+.payout__icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.payout__icons .slot-symbol {
+  width: 18px;
+  height: 18px;
+}
+
+.payout__row strong {
+  color: var(--ivory);
+}
+
+@media (max-width: 1023px) {
+  .slots-lever {
+    right: -8px;
+  }
+}
+
 /* --- Croupier & discussion --- */
 .croupier {
   display: flex;

@@ -2,11 +2,12 @@
 import { ref, watch } from 'vue'
 import PlinkoGame from './PlinkoGame.vue'
 import RouletteGame from './RouletteGame.vue'
+import SlotsGame from './SlotsGame.vue'
 import './casino.css'
 
 const emit = defineEmits<{ exit: [] }>()
 
-type GameId = 'roulette' | 'plinko'
+type GameId = 'roulette' | 'plinko' | 'slots'
 type BetId = 'gain' | 'perte' | 'mult'
 interface GameResult {
   outcome: 'win' | 'lose'
@@ -22,6 +23,7 @@ interface ChatMsg {
 const games: { id: GameId; label: string }[] = [
   { id: 'roulette', label: 'Roulette' },
   { id: 'plinko', label: 'Plinko' },
+  { id: 'slots', label: 'Machine à sous' },
 ]
 
 const selectedGame = ref<GameId>('roulette')
@@ -36,7 +38,8 @@ const LINES = {
     'Ah, un nouveau joueur. La maison vous aime déjà… d’un amour désintéressé, j’y insiste.',
     'Installez-vous. La roulette et le plinko sont patientes, elles. Moi un peu moins.',
   ],
-  intro: 'Roulette ou plinko : choisissez votre poison dans le menu, le solde vous suivra partout.',
+  intro:
+    'Roulette, plinko ou machine à sous : choisissez votre poison dans le menu, le solde vous suivra partout.',
   bet: {
     gain: [
       'Parier sur les gains. L’optimisme, cette élégante folie.',
@@ -75,6 +78,21 @@ const LINES = {
     (m: number) => `×${m} au plinko… Le centre de la planche reste le plus peuplé, hélas.`,
     (m: number) => `×${m}. La bille n’a pas voté pour vous.`,
   ],
+  slotsSpin: [
+    'Les rouleaux tournent. Trois Sept et je vous offre… du respect.',
+    'Le levier a parlé. La machine, elle, réfléchit encore.',
+    'Regardez-les tourner. Presque hypnotique, n’est-ce pas ?',
+  ],
+  slotsWin: [
+    (detail: string, n: number) => `${detail} : +${n} points. La machine a du cœur, parfois.`,
+    (detail: string, n: number) => `${detail} ! +${n} points. Ne dites rien aux autres jeux.`,
+    (detail: string, n: number) => `${detail}. +${n} points. Le bandit a cligné des yeux.`,
+  ],
+  slotsLose: [
+    'Aucune combinaison. La machine garde — c’est littéralement son métier.',
+    'Les symboles n’ont pas trouvé d’accord entre eux. −50 points.',
+    'Rien. La machine vous remercie de votre générosité.',
+  ],
   broke: [
     'Votre solde ne permet plus de miser. Revenez quand vous aurez reconstitué votre fortune… fictive.',
     'Plus un seul point à miser. Cela s’appelle, chez nous, une soirée réussie pour la maison.',
@@ -109,6 +127,19 @@ function onSpinStart() {
 
 function onPlinkoDrop() {
   say(pick(LINES.plinkoDrop))
+}
+
+function onSlotsSpin() {
+  say(pick(LINES.slotsSpin))
+}
+
+function onSlotsResult(result: { outcome: 'win' | 'lose'; delta: number; detail: string }) {
+  balance.value += result.delta
+  if (result.outcome === 'win') {
+    say(pick(LINES.slotsWin)(result.detail, result.delta))
+  } else {
+    say(pick(LINES.slotsLose))
+  }
 }
 
 function onResult(result: GameResult) {
@@ -200,10 +231,16 @@ function restart() {
         @result="onResult"
       />
       <PlinkoGame
-        v-else
+        v-else-if="selectedGame === 'plinko'"
         :balance="balance"
         @drop="onPlinkoDrop"
         @result="onResult"
+      />
+      <SlotsGame
+        v-else
+        :balance="balance"
+        @spin="onSlotsSpin"
+        @result="onSlotsResult"
       />
 
       <!-- Croupier -->
