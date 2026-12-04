@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import SlotSymbol from './SlotSymbol.vue'
 
 interface GameResult {
@@ -34,7 +34,7 @@ const PAIR_MULT = 2
 const STAKES = [10, 25, 50]
 
 const CELL = 56
-const FILLERS = 20
+const BASE_FILLERS = 20
 
 const pool: SymbolId[] = []
 for (const s of SYMBOLS) for (let i = 0; i < s.weight; i++) pool.push(s.id)
@@ -57,21 +57,28 @@ function formatMult(m: number): string {
 /* --- État --- */
 const stake = ref(50)
 const isSpinning = ref(false)
-const animate = ref(true)
-const pullLever = ref(false)
 const strips = ref<SymbolId[][]>([[], [], []])
 const offsets = ref([0, 0, 0])
-const durations = ref([2, 2.5, 3])
-const status = ref('Choisissez votre mise, puis tirez le levier.')
+const status = ref('Tirez le levier vers le bas, puis relâchez pour la puissance.')
 const lastCombo = ref<SymbolId[]>([])
 const lastOutcome = ref<'win' | 'lose' | null>(null)
 const wins = ref(0)
 const bestMult = ref<number | null>(null)
 
+/* Levier : glisser la boule vers le bas dose la puissance du lancer. */
+const leverEl = ref<HTMLElement | null>(null)
+const isDragging = ref(false)
+const dragProgress = ref(0)
+const DRAG_MAX = 90
+const PULL_RANGE = 54
+let dragStartY = 0
+let pointerLaunched = false
+
 let stopped = 0
 let results: SymbolId[] = []
+let rafId = 0
 let fallbackTimer: ReturnType<typeof setTimeout> | undefined
-let pullTimer: ReturnType<typeof setTimeout> | undefined
+let reduceMotion = false
 
 const canSpin = computed(() => !isSpinning.value && props.balance >= stake.value)
 
@@ -82,24 +89,35 @@ const windowAria = computed(() => {
   return 'Machine à sous en attente.'
 })
 
+const powerLabel = computed(() => `Puissance : ${Math.round(dragProgress.value * 100)} %`)
+
+onMounted(() => {
+  reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+})
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(rafId)
+  clearTimeout(fallbackTimer)
+})
+
 /* Initialisation : chaque rouleau affiche trois symboles identiques. */
 for (let i = 0; i < 3; i++) {
   const first = weightedPick()
   strips.value[i] = [first, first, first]
 }
 
-function buildStrip(target: SymbolId, prev: SymbolId): SymbolId[] {
-  const fillers: SymbolId[] = []
-  for (let i = 0; i < FILLERS; i++) fillers.push(weightedPick())
+function buildStrip(target: SymbolId, prev: SymbolId, fillers: number): SymbolId[] {
+  const middle: SymbolId[] = []
+  for (let i = 0; i < fillers; i++) middle.push(weightedPick())
   let above = weightedPick()
   let below = weightedPick()
   while (above === target) above = weightedPick()
   while (below === target) below = weightedPick()
-  return [prev, ...fillers, above, target, below]
+  return [prev, ...middle, above, target, below]
 }
 
-function spin() {
-  if (!canSpin.value) return
+function launch(power: number) {
+  if (!canSpin.value || isSpinning.value) return
 
   isSpinning.value = true
   stopped = 0
@@ -107,38 +125,65 @@ function spin() {
   emit('spin')
   status.value = 'Les rouleaux tournent…'
 
+  /* Les tirages sont fixés ici : la puissance ne change que la course
+     et la durée des rouleaux, jamais l'aléatoire des gains. */
   results = [weightedPick(), weightedPick(), weightedPick()]
 
-  /* Nouvelle bande, remise à zéro sans transition, puis lancer animé :
-     la fenêtre montre trois cellules, la ligne de paiement est celle du
-     milieu — d'où l'arrêt sur l'indice 1 + fillers. */
-  animate.value = false
+  const fillers = BASE_FILLERS + Math.round(power * 12)
+  const travel = 1 + fillers
+
+  if (reduceMotion) {
+    for (let i = 0; i < 3; i++) {
+      strips.value[i] = buildStrip(results[i], lastCombo.value[i] ?? weightedPick(), fillers)
+      offsets.value[i] = travel
+    }
+    lastCombo.value = [...results]
+    finish()
+    return
+  }
+
   for (let i = 0; i < 3; i++) {
-    strips.value[i] = buildStrip(results[i], lastCombo.value[i] ?? weightedPick())
+    strips.value[i] = buildStrip(results[i], lastCombo.value[i] ?? weightedPick(), fillers)
     offsets.value[i] = 0
   }
 
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      animate.value = true
-      for (let i = 0; i < 3; i++) {
-        durations.value[i] = 2 + i * 0.5
-        offsets.value[i] = 1 + FILLERS
+  /* Roulement progressif : vitesse forte au départ, décélération continue
+     (ease-out cubique), léger dépassement puis rattrapage de la ligne. */
+  const anims = [0, 1, 2].map((i) => ({
+    start: performance.now(),
+    duration: 1900 + i * 550 + power * 1500,
+    travel,
+    overshoot: 0.34 + Math.random() * 0.18,
+    done: false,
+  }))
+
+  const frame = (now: number) => {
+    const next = [...offsets.value]
+    for (let i = 0; i < 3; i++) {
+      const anim = anims[i]
+      if (anim.done) continue
+      const u = Math.min(1, (now - anim.start) / anim.duration)
+      const ease = 1 - Math.pow(1 - u, 3)
+      const bump = u > 0.84 ? Math.sin(((u - 0.84) / 0.16) * Math.PI) ** 2 : 0
+      next[i] = anim.travel * ease + anim.overshoot * bump
+      if (u >= 1) {
+        next[i] = anim.travel
+        anim.done = true
+        stopped++
       }
-    }),
-  )
-
-  clearTimeout(fallbackTimer)
-  fallbackTimer = setTimeout(finish, 4800)
-}
-
-function onReelEnd(event: TransitionEvent) {
-  if (event.propertyName !== 'transform' || !isSpinning.value) return
-  stopped++
-  if (stopped >= 3) {
+    }
+    offsets.value = next
+    if (stopped < 3) {
+      rafId = requestAnimationFrame(frame)
+      return
+    }
     clearTimeout(fallbackTimer)
     finish()
   }
+  rafId = requestAnimationFrame(frame)
+
+  clearTimeout(fallbackTimer)
+  fallbackTimer = setTimeout(finish, 6500)
 }
 
 function finish() {
@@ -178,20 +223,40 @@ function finish() {
   isSpinning.value = false
 }
 
-function pull() {
+/* --- Levier : glisser pour la puissance --- */
+function onLeverDown(event: PointerEvent) {
   if (!canSpin.value) return
-  pullLever.value = true
-  clearTimeout(pullTimer)
-  pullTimer = setTimeout(() => {
-    pullLever.value = false
-    spin()
-  }, 380)
+  isDragging.value = true
+  pointerLaunched = false
+  dragStartY = event.clientY
+  leverEl.value?.setPointerCapture(event.pointerId)
 }
 
-onBeforeUnmount(() => {
-  clearTimeout(fallbackTimer)
-  clearTimeout(pullTimer)
-})
+function onLeverMove(event: PointerEvent) {
+  if (!isDragging.value) return
+  dragProgress.value = Math.max(0, Math.min(1, (event.clientY - dragStartY) / DRAG_MAX))
+}
+
+function onLeverUp() {
+  if (!isDragging.value) return
+  isDragging.value = false
+  const power = dragProgress.value
+  if (power >= 0.2) {
+    pointerLaunched = true
+    launch(power)
+  }
+  /* La boule remonte d'elle-même : transition « ressort » du CSS. */
+  dragProgress.value = 0
+}
+
+function onLeverClick() {
+  /* Clic clavier ou glissement trop court : puissance moyenne. */
+  if (pointerLaunched) {
+    pointerLaunched = false
+    return
+  }
+  launch(0.55)
+}
 </script>
 
 <template>
@@ -210,12 +275,7 @@ onBeforeUnmount(() => {
         <div v-for="(strip, i) in strips" :key="'reel-' + i" class="reel">
           <div
             class="reel__strip"
-            :class="{ 'reel__strip--animated': animate }"
-            :style="{
-              transform: `translateY(-${offsets[i] * CELL}px)`,
-              transitionDuration: `${durations[i]}s`,
-            }"
-            @transitionend="onReelEnd"
+            :style="{ transform: `translateY(-${offsets[i] * CELL}px)` }"
           >
             <div v-for="(sym, j) in strip" :key="j" class="reel__cell">
               <SlotSymbol :symbol="sym" />
@@ -232,22 +292,39 @@ onBeforeUnmount(() => {
 
       <p class="slots-lcd" role="status">{{ status }}</p>
 
+      <p
+        class="slots-power"
+        :class="{ 'slots-power--visible': isDragging && dragProgress > 0 }"
+        aria-hidden="true"
+      >
+        {{ powerLabel }}
+      </p>
+
       <button
+        ref="leverEl"
         class="slots-lever"
-        :class="{ 'slots-lever--pulled': pullLever }"
         type="button"
         :disabled="!canSpin"
-        aria-label="Tirer le levier pour lancer les rouleaux"
-        @click="pull"
+        aria-label="Tirez la boule vers le bas et relâchez : plus vous glissez loin, plus les rouleaux tournent longtemps"
+        @pointerdown="onLeverDown"
+        @pointermove="onLeverMove"
+        @pointerup="onLeverUp"
+        @pointercancel="onLeverUp"
+        @click="onLeverClick"
       >
         <span class="slots-lever__stick" aria-hidden="true"></span>
-        <span class="slots-lever__ball" aria-hidden="true"></span>
+        <span
+          class="slots-lever__ball"
+          :class="{ 'slots-lever__ball--spring': !isDragging }"
+          :style="{ transform: `translateY(${dragProgress * PULL_RANGE}px)` }"
+          aria-hidden="true"
+        ></span>
       </button>
 
       <div class="slots-tray" aria-hidden="true"></div>
     </div>
 
-    <button class="btn-spin" type="button" :disabled="!canSpin" @click="spin">
+    <button class="btn-spin" type="button" :disabled="!canSpin" @click="launch(0.55)">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M21 12a9 9 0 1 1-3-6.7" />
         <path d="M21 3v6h-6" />
