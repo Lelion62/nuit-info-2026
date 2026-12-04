@@ -128,31 +128,31 @@ function drop() {
   }
 
   /* Physique segment par segment : chute accélérée, rebond amorti sur chaque
-     clou, dérive horizontale en ease-out avec une légère oscillation. */
-  let x0 = CX
+     clou, dérive horizontale en ease-out avec une légère oscillation.
+     Les durées sont en secondes ; les horodatages rAF en ms — conversion
+     explicite au calcul de u. */
   let y0 = 46
   let vy0 = 60
   let seg = 0
   let bounced = false
   let wob = 1.5 + Math.random() * 3
   let segStart = performance.now()
-  const tSeg = () => {
-    const targetY = seg < ROWS ? TOP + seg * GAP : SETTLE_Y
-    return fallTime(targetY - y0, vy0)
-  }
   let duration = fallTime(TOP - y0, vy0)
-  ball.value = { x: x0, y: y0 }
+  ball.value = { x: CX, y: y0 }
 
   const frame = (now: number) => {
-    const targetX = seg < ROWS ? path[seg] : buckets[bucketIndex].cx
+    /* La bille part de l'endroit où elle a frappé le clou précédent (X[seg-1])
+       et rejoint sa nouvelle position après déviation (X[seg]). */
+    const fromX = seg <= 1 ? CX : path[seg - 2]
+    const toX = seg === 0 ? CX : seg < ROWS ? path[seg - 1] : path[ROWS - 1]
     const targetY = seg < ROWS ? TOP + seg * GAP : SETTLE_Y
-    const u = Math.min(1, (now - segStart) / duration)
+    const u = Math.min(1, (now - segStart) / (duration * 1000))
     const ease = 1 - (1 - u) * (1 - u)
     const t = u * duration
     const wobble = Math.sin(u * Math.PI) * wob
 
     ball.value = {
-      x: x0 + (targetX - x0) * ease + wobble,
+      x: fromX + (toX - fromX) * ease + wobble,
       y: y0 + vy0 * t + 0.5 * GRAVITY * t * t,
     }
 
@@ -163,7 +163,6 @@ function drop() {
 
     /* Impact */
     const vyImpact = vy0 + GRAVITY * duration
-    x0 = targetX
     y0 = targetY
 
     if (seg < ROWS) {
