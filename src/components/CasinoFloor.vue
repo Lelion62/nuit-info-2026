@@ -9,31 +9,34 @@ const emit = defineEmits<{ select: [id: string]; close: [] }>()
 
 const overlay = ref<HTMLElement | null>(null)
 
+type MachineId = 'roulette' | 'plinko' | 'slots'
+
 type Machine = {
-  id: string
+  id: MachineId
   label: string
-  status: 'ready' | 'soon'
+  hint: string
   hit: string // zone de clic : rect aligné sur la borne dans le repère 1600×900
 }
 
-// Zones de clic : une par borne (x = 220 + index × 480, largeur 240).
+// Trois bornes jouables, alignées sur les jeux du salon (roulette au centre :
+// le zoom d'entrée converge vers elle).
 const machines: Machine[] = [
   {
-    id: 'slot-1',
-    label: 'Machine en préparation',
-    status: 'soon',
+    id: 'plinko',
+    label: 'Le Plinko du Musée — jouer',
+    hint: 'Lâchez la bille : la gravité fait le reste.',
     hit: 'M190 300 H500 V720 H190 Z',
   },
   {
     id: 'roulette',
     label: 'La Roulette du Musée — jouer',
-    status: 'ready',
+    hint: 'Choisissez Gain, Perte ou ×2, puis lancez la roue.',
     hit: 'M670 300 H980 V720 H670 Z',
   },
   {
-    id: 'slot-2',
-    label: 'Machine en préparation',
-    status: 'soon',
+    id: 'slots',
+    label: 'La Machine à sous — jouer',
+    hint: 'Tirez le levier, alignez les symboles.',
     hit: 'M1150 300 H1460 V720 H1150 Z',
   },
 ]
@@ -48,13 +51,8 @@ function announce(text: string) {
 }
 
 function activate(machine: Machine) {
-  if (machine.status !== 'ready') {
-    announce(`${machine.label} : bientôt disponible.`)
-    return
-  }
-
   // On prévient immédiatement le parent : c'est lui qui pilote le zoom
-  // vers la borne puis l'ouverture du jeu.
+  // vers la borne puis l'ouverture du jeu correspondant.
   emit('select', machine.id)
 }
 
@@ -179,8 +177,9 @@ onBeforeUnmount(() => {
         <g v-for="(machine, index) in machines" :key="machine.id" class="floor__machine">
           <rect :x="220 + index * 480" y="330" width="240" height="380" rx="12" fill="url(#floor-machine)" stroke="#B08D57" stroke-width="2" />
           <rect :x="244 + index * 480" y="360" width="192" height="150" rx="6" fill="#0E0C0A" stroke="#B08D57" stroke-width="1.5" />
-          <ellipse :cx="340 + index * 480" cy="435" rx="70" ry="44" fill="#1C1A17" stroke="#D4AF6A" stroke-width="2" />
-          <g v-if="machine.status === 'ready'">
+          <!-- Écran de la roulette : roue segmentée -->
+          <g v-if="machine.id === 'roulette'">
+            <ellipse :cx="340 + index * 480" cy="435" rx="70" ry="44" fill="#1C1A17" stroke="#D4AF6A" stroke-width="2" />
             <circle :cx="340 + index * 480" cy="435" r="30" fill="#1C1A17" stroke="#D4AF6A" stroke-width="2" />
             <circle :cx="340 + index * 480" cy="435" r="5" fill="#D4AF6A" />
             <path
@@ -192,19 +191,27 @@ onBeforeUnmount(() => {
               opacity="0.7"
             />
           </g>
-          <text
-            v-else
-            :x="340 + index * 480"
-            y="441"
-            text-anchor="middle"
-            fill="#D4AF6A"
-            font-family="Inter, system-ui, sans-serif"
-            font-size="15"
-            font-weight="600"
-            letter-spacing="2"
-          >
-            BIENTÔT
-          </text>
+          <!-- Écran du plinko : rangées de clous et bille -->
+          <g v-else-if="machine.id === 'plinko'">
+            <template v-for="row in 3" :key="`peg-row-${row}`">
+              <circle
+                v-for="peg in row + 2"
+                :key="peg"
+                :cx="340 + index * 480 - (row + 1) * 24 + peg * 24"
+                :cy="386 + row * 24"
+                r="3"
+                fill="#B08D57"
+              />
+            </template>
+            <circle :cx="340 + index * 480" cy="376" r="6" fill="#D4AF6A" />
+          </g>
+          <!-- Écran de la machine à sous : trois rouleaux -->
+          <g v-else>
+            <rect v-for="reel in 3" :key="`reel-${reel}`" :x="252 + index * 480 + reel * 56 - 48" y="390" width="40" height="90" rx="4" fill="#1C1A17" stroke="#B08D57" stroke-width="1.5" />
+            <circle :cx="252 + index * 480 + 56 - 28" cy="420" r="5" fill="#D4AF6A" />
+            <circle :cx="252 + index * 480 + 56" cy="435" r="5" fill="#6E2A3A" />
+            <circle :cx="252 + index * 480 + 84" cy="450" r="5" fill="#D4AF6A" />
+          </g>
           <rect :x="260 + index * 480" y="530" width="160" height="26" rx="4" fill="#191511" stroke="#B08D57" stroke-width="1" />
           <circle :cx="300 + index * 480" cy="596" r="10" fill="#6E2A3A" stroke="#D4AF6A" stroke-width="1.5" />
           <circle :cx="340 + index * 480" cy="596" r="10" fill="#B08D57" stroke="#D4AF6A" stroke-width="1.5" />
@@ -237,7 +244,6 @@ onBeforeUnmount(() => {
           role="button"
           tabindex="0"
           :aria-label="machine.label"
-          :aria-disabled="machine.status === 'soon' || undefined"
           @click="activate(machine)"
           @keydown="onMachineKeydown($event, machine)"
         />

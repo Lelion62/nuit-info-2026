@@ -7,6 +7,9 @@ import './casino.css'
 
 const emit = defineEmits<{ exit: [] }>()
 
+// Le jeu pré-sélectionné vient de la borne choisie dans la salle des machines.
+const props = defineProps<{ initialGame?: GameId }>()
+
 type GameId = 'roulette' | 'plinko' | 'slots'
 type BetId = 'gain' | 'perte' | 'mult'
 interface GameResult {
@@ -26,7 +29,7 @@ const games: { id: GameId; label: string }[] = [
   { id: 'slots', label: 'Machine à sous' },
 ]
 
-const selectedGame = ref<GameId>('roulette')
+const selectedGame = ref<GameId>(props.initialGame ?? 'roulette')
 
 /* Solde partagé par tous les jeux du salon (points fictifs uniquement). */
 const balance = ref(500)
