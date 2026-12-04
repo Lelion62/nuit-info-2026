@@ -1,0 +1,689 @@
+/* Styles partagés du salon de jeux : coquille (Game.vue), roulette et plinko.
+   Importé une fois par Game.vue — classes globales, préfixées « casino ». */
+
+.casino {
+  min-height: 100svh;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 16px 96px;
+}
+
+.casino__header {
+  max-width: 720px;
+  margin: 0 auto 48px;
+  text-align: center;
+}
+
+.casino__exit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 24px;
+  padding: 8px 16px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ivory);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.22, 0.61, 0.36, 1), color 150ms
+      cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.casino__exit:hover,
+.casino__exit:focus-visible {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.casino__exit:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.casino__lead {
+  margin: 0 auto;
+  max-width: 52ch;
+  color: rgba(247, 244, 236, 0.78);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+
+/* Barre de sélection du jeu + solde partagé */
+.casino__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 820px;
+  margin: 0 auto 24px;
+}
+
+.casino__menu {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* TODO : menu temporaire de test — à remplacer par la navigation définitive */
+.casino__menu-note {
+  margin: 0 4px 0 0;
+  color: rgba(247, 244, 236, 0.72);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.menu-game {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ivory);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.22, 0.61, 0.36, 1), color 150ms
+      cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.menu-game:hover,
+.menu-game[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.menu-game:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.casino__bar .balance {
+  margin: 0;
+}
+
+.casino__grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 1024px) {
+  .casino {
+    padding-inline: 24px;
+  }
+
+  .casino__grid {
+    grid-template-columns: 300px minmax(0, 1fr) 300px;
+    grid-template-areas:
+      'croupier wheel bets'
+      'croupier wheel bets';
+    align-items: start;
+  }
+
+  .panel--croupier {
+    grid-area: croupier;
+  }
+
+  .panel--wheel {
+    grid-area: wheel;
+  }
+
+  .panel--bets {
+    grid-area: bets;
+  }
+}
+
+/* --- Panneaux (déclinaison sombre, §9 de la charte) --- */
+.panel {
+  padding: 24px;
+  border: 1px solid rgba(212, 175, 106, 0.35);
+  border-radius: 4px;
+  background: rgba(255, 253, 248, 0.03);
+}
+
+.panel__title {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--gold);
+  letter-spacing: 0.01em;
+}
+
+.muted {
+  margin: 12px 0 0;
+  color: rgba(247, 244, 236, 0.72);
+  font-size: 0.875rem;
+}
+
+/* --- Boutons --- */
+.icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon--gold {
+  color: var(--gold);
+}
+
+.btn-spin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: min(100%, 280px);
+  min-height: 44px;
+  margin: 16px auto 0;
+  padding: 10px 24px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 2px;
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.22, 0.61, 0.36, 1), color 150ms
+      cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.btn-spin:hover:not(:disabled),
+.btn-spin:focus-visible {
+  background: #d8b878;
+}
+
+.btn-spin:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-spin:focus-visible,
+.bet:focus-visible,
+.btn-restart:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.balance {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  color: var(--ivory);
+  font-size: 1rem;
+}
+
+.bet-list {
+  display: grid;
+  gap: 12px;
+}
+
+.bet {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ivory);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.22, 0.61, 0.36, 1), color 150ms
+      cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.bet:hover:not(:disabled),
+.bet--selected {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.bet:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.bet__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.bet__label {
+  font-weight: 600;
+}
+
+.bet__hint {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.btn-restart {
+  display: block;
+  min-height: 44px;
+  width: calc(100% - 32px);
+  max-width: 420px;
+  margin: 0 auto 24px;
+  padding: 10px 24px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ivory);
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.22, 0.61, 0.36, 1), color 150ms
+      cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.btn-restart:hover,
+.btn-restart:focus-visible {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.rules {
+  margin-top: 16px;
+  color: rgba(247, 244, 236, 0.85);
+  font-size: 0.875rem;
+}
+
+.rules summary {
+  color: var(--gold);
+  cursor: pointer;
+}
+
+.rules ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+
+.casino__status {
+  min-height: 1.6em;
+  margin: 16px 0 0;
+  color: var(--ivory);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+/* --- Plinko --- */
+.plinko-wrap {
+  width: min(100%, 460px);
+  margin: 0 auto;
+}
+
+.plinko {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.plinko__frame {
+  fill: #15130f;
+  stroke: #8e8068;
+  stroke-width: 1.5;
+}
+
+.plinko__peg {
+  fill: var(--gold-deep);
+  opacity: 0.75;
+}
+
+.plinko__bucket--hit {
+  stroke: var(--ivory);
+  stroke-width: 2;
+  transition: stroke 150ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.plinko__bucket-label {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.plinko-ball {
+  will-change: transform;
+}
+
+/* --- Machine à sous « Le Bandit Manchot » --- */
+.slots-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.slots-machine {
+  position: relative;
+  width: min(100%, 320px);
+  margin: 0 auto;
+  padding: 16px 16px 20px;
+  border: 1px solid rgba(212, 175, 106, 0.55);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #2a241d 0%, #17130f 70%, #100e0b 100%);
+  box-shadow: inset 0 2px 0 rgba(240, 217, 166, 0.18), inset 0 -3px 8px rgba(0, 0, 0, 0.55);
+}
+
+.slots-marquee {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.slots-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--gold);
+  opacity: 0.8;
+}
+
+.slots-marquee__title {
+  margin: 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--gold);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.slots-window {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border: 2px solid #8e8068;
+  border-radius: 4px;
+  background: #0b0a08;
+  overflow: hidden;
+}
+
+.reel {
+  position: relative;
+  flex: 1;
+  height: 168px; /* 3 × 56px — CELL dans SlotsGame.vue */
+  overflow: hidden;
+  border: 1px solid #2a241d;
+  border-radius: 2px;
+  background: #17140f;
+}
+
+.reel__strip {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+.reel__cell {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  flex: none;
+  border-bottom: 1px solid #221e18;
+}
+
+.reel__cell .slot-symbol {
+  width: 34px;
+  height: 34px;
+}
+
+/* Vitre : reflet fixe pour l'illusion de cylindre */
+.reel__glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(247, 244, 236, 0.1) 0%,
+    rgba(247, 244, 236, 0.02) 34%,
+    rgba(0, 0, 0, 0.32) 100%
+  );
+}
+
+.slots-payline {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  background: var(--gold);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 250ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.slots-payline--hit {
+  opacity: 0.9;
+  box-shadow: 0 0 12px rgba(212, 175, 106, 0.55);
+}
+
+.slots-lcd {
+  min-height: 1.8em;
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border: 1px solid #8e8068;
+  border-radius: 2px;
+  background: #0b0a08;
+  color: var(--gold);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Levier : la barre reste fixe, la boule coulisse dedans (glisser = puissance) */
+.slots-lever {
+  position: absolute;
+  top: 38%;
+  right: -44px;
+  width: 44px;
+  height: 132px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.slots-lever:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.slots-lever:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.slots-lever__stick {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  width: 8px;
+  height: 92px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #f0d9a6, #b08d57 55%, #6b6152);
+}
+
+.slots-lever__ball {
+  position: absolute;
+  bottom: 84px;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #f0d9a6, #b08d57 60%, #6b6152);
+}
+
+.slots-lever__ball--spring {
+  transition: transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.slots-power {
+  position: absolute;
+  bottom: 46px;
+  right: 12px;
+  margin: 0;
+  padding: 3px 8px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 2px;
+  background: #0b0a08;
+  color: var(--gold);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.slots-power--visible {
+  opacity: 1;
+}
+
+.slots-tray {
+  width: 128px;
+  height: 14px;
+  margin: 14px auto 0;
+  border: 1px solid var(--gold-deep);
+  border-radius: 0 0 8px 8px;
+  background: #0b0a08;
+}
+
+.slot-symbol {
+  display: block;
+}
+
+/* Table des gains */
+.payout {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(212, 175, 106, 0.25);
+}
+
+.payout__label {
+  margin: 0 0 8px;
+  color: var(--gold);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.payout__list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payout__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: rgba(247, 244, 236, 0.85);
+  font-size: 0.8125rem;
+}
+
+.payout__icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.payout__icons .slot-symbol {
+  width: 18px;
+  height: 18px;
+}
+
+.payout__row strong {
+  color: var(--ivory);
+}
+
+@media (max-width: 1023px) {
+  .slots-lever {
+    right: -8px;
+  }
+}
+
+/* --- Croupier & discussion --- */
+.croupier {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.croupier__avatar {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  padding: 8px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 999px;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.croupier__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  color: var(--ivory);
+}
+
+.croupier__role {
+  margin: 0;
+  color: rgba(247, 244, 236, 0.72);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 320px;
+  padding: 12px;
+  border: 1px solid rgba(212, 175, 106, 0.25);
+  border-radius: 2px;
+  overflow-y: auto;
+  background: rgba(28, 26, 23, 0.55);
+}
+
+.chat__msg {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 2px solid var(--gold-deep);
+  background: rgba(255, 253, 248, 0.05);
+  color: var(--ivory);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 1023px) {
+  .chat {
+    height: 240px;
+  }
+}

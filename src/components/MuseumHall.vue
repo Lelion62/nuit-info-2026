@@ -25,6 +25,7 @@ const overlay = ref<HTMLElement | null>(null)
 const mazeTrigger = ref<HTMLButtonElement | null>(null)
 
 const casinoOpen = ref(false)
+const activeGameId = ref<'roulette' | 'plinko' | 'slots'>('roulette')
 const casinoOverlay = ref<HTMLElement | null>(null)
 const casinoTrigger = ref<HTMLButtonElement | null>(null)
 
@@ -151,8 +152,10 @@ function closeFloor() {
 // La salle signale la borne choisie : le zoom se joue pendant que le voile
 // du jeu monte — aucun délai, aucun timer entre les deux.
 function selectMachine(id: string) {
-  if (id !== 'roulette' || casinoOpen.value) return
+  if (id !== 'roulette' && id !== 'plinko' && id !== 'slots') return
+  if (casinoOpen.value) return
   floorFocus.value = id
+  activeGameId.value = id
   openCasino()
 }
 
@@ -425,6 +428,24 @@ onBeforeUnmount(() => {
       />
     </Transition>
 
+    <Transition name="floor-slide" :duration="{ enter: 800, leave: 400 }">
+      <div
+        v-if="casinoOpen"
+        ref="casinoOverlay"
+        class="hall-immersive"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="casino-title"
+        tabindex="-1"
+        @keydown="onOverlayKeydown($event, 'casino')"
+      >
+        <div class="hall-immersive__veil" aria-hidden="true"></div>
+        <div class="hall-immersive__game">
+          <Game :initial-game="activeGameId" @exit="closeCasino" />
+        </div>
+      </div>
+    </Transition>
+
     <div
       v-if="immersive"
       ref="overlay"
@@ -438,22 +459,6 @@ onBeforeUnmount(() => {
       <div class="hall-immersive__veil" aria-hidden="true"></div>
       <div class="hall-immersive__game">
         <IceMazeGame @exit="closeMaze" />
-      </div>
-    </div>
-
-    <div
-      v-if="casinoOpen"
-      ref="casinoOverlay"
-      class="hall-immersive"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="casino-title"
-      tabindex="-1"
-      @keydown="onOverlayKeydown($event, 'casino')"
-    >
-      <div class="hall-immersive__veil" aria-hidden="true"></div>
-      <div class="hall-immersive__game">
-        <Game @exit="closeCasino" />
       </div>
     </div>
   </Teleport>
