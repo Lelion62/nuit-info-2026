@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import PlinkoGame from './PlinkoGame.vue'
 import RouletteGame from './RouletteGame.vue'
 import SlotsGame from './SlotsGame.vue'
+import { useCasinoBalance } from '../composables/useCasinoBalance'
 import './casino.css'
 
 const emit = defineEmits<{ exit: [] }>()
@@ -31,8 +32,16 @@ const games: { id: GameId; label: string }[] = [
 
 const selectedGame = ref<GameId>(props.initialGame ?? 'roulette')
 
-/* Solde partagé par tous les jeux du salon (points fictifs uniquement). */
-const balance = ref(500)
+/* Solde unique du casino (guichet + jeux) : vit dans useCasinoBalance
+   (sessionStorage) et persiste d'une borne à l'autre. */
+const { balance, spend, credit } = useCasinoBalance()
+
+/* Les jeux émettent un delta net (+gain / −mise) ; le solde partagé
+   l'applique quelle que soit la borne d'origine. */
+function applyDelta(delta: number) {
+  if (delta >= 0) credit(delta)
+  else spend(-delta)
+}
 
 /* --- Marius, le croupier --- */
 const LINES = {
@@ -97,11 +106,8 @@ const LINES = {
     'Rien. La machine vous remercie de votre générosité.',
   ],
   broke: [
-    'Votre solde ne permet plus de miser. Revenez quand vous aurez reconstitué votre fortune… fictive.',
+    'Votre solde ne permet plus de miser. Le guichet ne remet des points qu’une fois par session — la maison est formaliste.',
     'Plus un seul point à miser. Cela s’appelle, chez nous, une soirée réussie pour la maison.',
-  ],
-  restart: [
-    'Repartons de zéro : 500 points. La roue fait semblant de ne pas vous avoir reconnu.',
   ],
 }
 
@@ -137,7 +143,7 @@ function onSlotsSpin() {
 }
 
 function onSlotsResult(result: { outcome: 'win' | 'lose'; delta: number; detail: string }) {
-  balance.value += result.delta
+  applyDelta(result.delta)
   if (result.outcome === 'win') {
     say(pick(LINES.slotsWin)(result.detail, result.delta))
   } else {
@@ -146,7 +152,7 @@ function onSlotsResult(result: { outcome: 'win' | 'lose'; delta: number; detail:
 }
 
 function onResult(result: GameResult) {
-  balance.value += result.delta
+  applyDelta(result.delta)
   if (result.outcome === 'win') {
     say(pick(LINES.win)(result.delta))
   } else if (result.multiplier !== undefined) {
@@ -156,7 +162,9 @@ function onResult(result: GameResult) {
   }
 }
 
-/* Alerte « solde épuisé » : annoncée une seule fois par traversée du seuil. */
+/* Alerte « solde épuisé » : annoncée une seule fois par traversée du seuil.
+   Pas de re-crédit ici : le guichet ne remet des points qu'une fois par
+   session (économie de la maison). */
 let brokeSaid = false
 watch(balance, (value) => {
   if (value < 10 && !brokeSaid) {
@@ -166,11 +174,6 @@ watch(balance, (value) => {
     brokeSaid = false
   }
 })
-
-function restart() {
-  balance.value = 500
-  say(pick(LINES.restart))
-}
 </script>
 
 <template>
@@ -215,15 +218,6 @@ function restart() {
         Solde : <strong>{{ balance }}</strong> points
       </p>
     </div>
-
-    <button
-      v-if="balance < 10"
-      class="btn-restart"
-      type="button"
-      @click="restart"
-    >
-      Repartir avec 500 points
-    </button>
 
     <div class="casino__grid">
       <RouletteGame

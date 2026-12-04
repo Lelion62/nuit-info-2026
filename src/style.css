@@ -511,7 +511,11 @@ h2 {
 .hall-immersive {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  /* Au-dessus de la salle des machines (z-index 80) : les téléports
+     imbriqués placent la salle après le salon dans le DOM, à z-index
+     égal — sans ce cran, la salle opaque masque le jeu au premier
+     ouvert/fermé. */
+  z-index: 85;
   overflow-y: auto;
   padding: clamp(12px, 3vw, 32px);
   background: transparent;
