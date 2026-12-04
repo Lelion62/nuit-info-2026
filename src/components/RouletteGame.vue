@@ -106,8 +106,11 @@ let pendingTarget = -1
 const canBet = computed(() => !isSpinning.value && props.balance >= STAKE)
 const canSpin = computed(() => canBet.value && betCategory.value !== null)
 
+/* Rotation composée autour du centre (200, 200) : indépendante du
+   transform-origin, que les navigateurs résoluent différemment sur
+   les groupes SVG. */
 const rotorStyle = computed(() => ({
-  transform: `rotate(${rotation.value}deg)`,
+  transform: `translate(200px, 200px) rotate(${rotation.value}deg) translate(-200px, -200px)`,
   transition: 'transform 4s cubic-bezier(0.22, 0.61, 0.36, 1)',
 }))
 
