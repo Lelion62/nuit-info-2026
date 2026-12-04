@@ -17,6 +17,11 @@ type Exhibit = {
   objectName: string
   objectDescription: string
   icon: 'system' | 'sport' | 'health' | 'space'
+  // Champs optionnels : seuls certains exposés les portent (badge, événement).
+  badge?: string
+  arena?: string
+  championship?: string
+  rules?: string[]
 }
 
 // Projections fictives : galerie originale, sans emprunt d'ornement ni de
@@ -51,6 +56,14 @@ const exhibits: Exhibit[] = [
     objectDescription:
       "Une monoplace compacte, sans pilote, dont la carrosserie garde la trace des virages serrés. Au-dessus, une sphère gonflable suspendue comme une relique du premier match.",
     icon: 'sport',
+    badge: 'Coup de cœur',
+    arena: 'L’Arène Ronde — Paris, 12ᵉ arrondissement',
+    championship: 'Championnat européen · saison inaugurale 2035',
+    rules: [
+      'Trois monoplaces par équipe, aucun humain à bord.',
+      'Deux mi-temps de sept minutes ; la balle mesure deux mètres de diamètre.',
+      'Le boost est rationné : la même réserve pour chaque équipe, à chaque mi-temps.',
+    ],
   },
   {
     number: '03',
@@ -345,6 +358,7 @@ onBeforeUnmount(() => {
             <span>{{ exhibit.year }}</span>
             <span class="bay__sep" aria-hidden="true">·</span>
             <span>{{ exhibit.field }}</span>
+            <span v-if="exhibit.badge" class="bay__badge">{{ exhibit.badge }}</span>
           </p>
           <h3 class="bay__title">{{ exhibit.title }}</h3>
           <p class="bay__subtitle">{{ exhibit.subtitle }}</p>
@@ -431,6 +445,7 @@ onBeforeUnmount(() => {
         </button>
 
         <p class="cartel__institution">Musée numérique · Collection prospective</p>
+        <p v-if="selected.badge" class="cartel__badge">{{ selected.badge }}</p>
         <p class="cartel__meta">Cartel {{ selected.number }} · {{ selected.year }} · {{ selected.field }}</p>
         <h3 class="cartel__title">{{ selected.title }}</h3>
         <p class="cartel__subtitle">{{ selected.subtitle }}</p>
@@ -440,6 +455,15 @@ onBeforeUnmount(() => {
           <p class="cartel__label">L’objet exposé</p>
           <h4 class="cartel__object-name">{{ selected.objectName }}</h4>
           <p class="cartel__text">{{ selected.objectDescription }}</p>
+        </div>
+
+        <div v-if="selected.arena" class="cartel__object">
+          <p class="cartel__label">L’événement</p>
+          <h4 class="cartel__object-name">{{ selected.arena }}</h4>
+          <p class="cartel__text">{{ selected.championship }}</p>
+          <ul v-if="selected.rules?.length" class="cartel__rules">
+            <li v-for="rule in selected.rules" :key="rule">{{ rule }}</li>
+          </ul>
         </div>
 
         <dl class="cartel__facts">
