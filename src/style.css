@@ -701,13 +701,72 @@ body.is-immersive {
   transition: opacity 300ms ease !important;
 }
 
+/* Cartel du guichet : cartel de musée posé sur l'allée pendant la pause */
+.teller-card {
+  position: absolute;
+  bottom: 8%;
+  left: 50%;
+  z-index: 4;
+  margin: 0;
+  padding: 16px 24px;
+  transform: translateX(-50%);
+  border: 1px solid var(--gold-deep);
+  border-radius: 4px;
+  background: rgba(255, 253, 248, 0.96);
+  box-shadow: 0 12px 32px rgba(28, 26, 23, 0.45);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.teller-card strong {
+  color: var(--bronze, #7a5a2e);
+}
+
 /* ============================================================
    Parcours vers le casino (escalier droit) : miroir exact du
    parcours gauche, le zoom porte sur l'escalier opposé.
    ============================================================ */
 
 /* 2R — L'extinction reste portée par la règle générique ; le mouvement
-   est déjà couvert par journey-spiral-right ci-dessus. */
+   est déjà couvert par journey-zoom-right ci-dessus. */
+
+/* 4R — Approche finale : l'allée zoome vers le comptoir, puis la caméra
+   pan vers la droite (le décor glisse à gauche) — la salle est à droite. */
+@keyframes journey-right-turn {
+  0% {
+    transform: scale(1.9) translate(0, 0);
+  }
+  55% {
+    transform: scale(2) translate(0, 0);
+  }
+  100% {
+    transform: scale(2.15) translate(-16%, 2%);
+  }
+}
+
+.hall.journey-right-4 .gallery-scene {
+  animation: journey-right-turn 1200ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards !important;
+}
+
+/* La salle glisse depuis la droite pendant son fondu d'entrée. */
+.floor-slide-enter-active {
+  transition: opacity 800ms ease, transform 800ms cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+}
+
+.floor-slide-enter-from {
+  opacity: 0;
+  transform: translateX(6%);
+}
+
+.floor-slide-leave-active {
+  transition: opacity 400ms ease !important;
+}
+
+.floor-slide-leave-to {
+  opacity: 0;
+}
 
 /* ============================================================
    Parcours RDC : avancée vers le couloir central puis ouverture

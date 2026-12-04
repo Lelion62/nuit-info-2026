@@ -105,17 +105,28 @@ const mazeWalls = [
         <circle cx="760" cy="480" r="6" fill="#E6C684" opacity="0.95" />
         <circle cx="840" cy="380" r="4" fill="#CFE6F2" opacity="0.7" />
       </g>
-      <!-- Variante roulette : roue linéaire or, moyeu et bille, tracé original -->
-      <g v-else fill="none" stroke="#D4AF6A" stroke-width="5" stroke-linecap="round" opacity="0.9">
-        <circle cx="800" cy="432" r="60" />
-        <circle cx="800" cy="432" r="38" stroke="#B08D57" stroke-width="3.5" />
-        <path
-          d="M800 372 V492 M740 432 H860 M758 390 L842 474 M842 390 L758 474"
-          stroke="#B08D57"
-          stroke-width="3.5"
-        />
-        <circle cx="800" cy="432" r="9" fill="#D4AF6A" stroke="none" />
-        <circle cx="836" cy="400" r="5" fill="#F0D9A6" stroke="none" />
+      <!-- Variante guichet : comptoir, volet et panneau — on y reçoit ses points -->
+      <g v-else>
+        <rect x="716" y="384" width="168" height="76" fill="#0E0C0A" />
+        <rect x="716" y="384" width="168" height="38" fill="#4A4337" />
+        <line v-for="n in 4" :key="`shutter-${n}`" x1="716" :y1="384 + n * 8" x2="884" :y2="384 + n * 8" stroke="#2A2620" stroke-width="1.5" />
+        <rect x="712" y="458" width="176" height="12" fill="#332D25" />
+        <line x1="712" y1="458" x2="888" y2="458" stroke="#D4AF6A" stroke-width="1.5" opacity="0.7" />
+        <circle cx="800" cy="380" r="4.5" fill="#F0D9A6" opacity="0.9" />
+        <ellipse cx="800" cy="384" rx="26" ry="10" fill="url(#gallery-sconce)" opacity="0.7" />
+        <rect x="752" y="416" width="96" height="24" fill="#191511" stroke="#B08D57" stroke-width="1.5" />
+        <text
+          x="800"
+          y="432"
+          text-anchor="middle"
+          fill="#D4AF6A"
+          font-family="Inter, system-ui, sans-serif"
+          font-size="11"
+          font-weight="600"
+          letter-spacing="3"
+        >
+          GUICHET
+        </text>
       </g>
       <rect x="696" y="358" width="208" height="10" fill="#F0D9A6" opacity="0.12" />
     </g>
