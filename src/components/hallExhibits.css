@@ -152,6 +152,16 @@
   color: #8e8068;
 }
 
+/* Pastille « coup de cœur » : le bordeaux est réservé aux badges (charte §4.6) */
+.bay__badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--wine);
+  color: var(--ivory);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
 .bay__title {
   margin: 16px 0 0;
   font-family: var(--font-display);
@@ -472,6 +482,36 @@
   letter-spacing: 0.12em;
   line-height: 1.4;
   text-transform: uppercase;
+}
+
+.cartel__badge {
+  display: inline-block;
+  margin: 12px 0 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #6e2a3a;
+  color: #fffdf8;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.cartel__rules {
+  margin: 12px 0 0;
+  padding-left: 18px;
+}
+
+.cartel__rules li {
+  margin: 6px 0 0;
+  color: #33302b;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.cartel__rules li::marker {
+  color: #7a5a2e;
 }
 
 .cartel__title {

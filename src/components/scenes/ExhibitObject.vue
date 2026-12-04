@@ -52,13 +52,22 @@ defineProps<{
 
       <!-- 02 · Le bolide d'arène -->
       <template v-else-if="type === 'sport'">
+        <!-- La sphère est une relique suspendue : câble tendu depuis la cimaise -->
+        <path d="M112 6v15" stroke="#B08D57" stroke-width="1.2" opacity="0.7" />
         <circle cx="112" cy="40" r="19" fill="#14110E" stroke-width="2" />
         <path d="M98 31c8 5 16 5 28 0M112 21v38" stroke="#B08D57" stroke-width="1.4" opacity="0.9" />
         <circle cx="112" cy="40" r="6" :fill="`url(#obj-gold-${number})`" stroke="none" opacity="0.8" />
+        <!-- Traînées de vitesse devant la proue -->
+        <path d="M4 92h16M8 104h14M6 116h18" stroke="#F0D9A6" stroke-width="1.2" opacity="0.5" />
+        <!-- Tuyères de boost scellées à l'arrière -->
+        <circle cx="127" cy="104" r="3" stroke="#B08D57" stroke-width="1.2" />
+        <circle cx="127" cy="114" r="3" stroke="#B08D57" stroke-width="1.2" />
         <rect x="24" y="74" width="34" height="5" rx="1" fill="#D4AF6A" stroke="none" />
         <polygon points="34,78 106,78 128,120 122,132 28,132 22,120" :fill="`url(#obj-stone-${number})`" />
         <polygon points="40,78 52,62 92,62 104,78" fill="#241F19" />
         <path d="M30 112h88" stroke="#F0D9A6" stroke-width="1.2" opacity="0.65" />
+        <!-- Aileron arrière monté sur fût -->
+        <path d="M118 66h14M125 66v48" stroke="#D4AF6A" stroke-width="1.6" />
         <circle cx="48" cy="132" r="13" fill="#14110E" stroke-width="2" />
         <circle cx="48" cy="132" r="4.5" fill="#D4AF6A" stroke="none" />
         <circle cx="106" cy="132" r="13" fill="#14110E" stroke-width="2" />
