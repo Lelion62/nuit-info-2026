@@ -84,6 +84,47 @@ docker compose up -d --build
 
 Le site est alors disponible sur `http://localhost`.
 
+## Déploiement chez l'hébergeur (SFTP + dashboard)
+
+L'hébergeur sert le dossier `/srv/hosting/workspaces/nuitinfo/subdomain/2026` avec `nginx:alpine`. Le compose se modifie **via l'espace SFTP** puis s'applique avec le bouton « Appliquer » du dashboard (équivalent à `up -d`). Aucun SSH n'est nécessaire.
+
+Le modèle fonctionnel est `EXEMPLE FONCTIONNEL/`. La configuration nginx par défaut suffit ici (`index.html` + `assets/`) : le compose ne monte donc pas `nginx.conf`. Le fichier `nginx.conf` du dépôt reste disponible en option (fallback SPA + cache des assets), mais s'il est monté il doit être un **fichier** sur le serveur — sinon Docker crée un dossier vide et le conteneur reste bloqué à l'état `Created`.
+
+### 1. Construire le dist en local
+
+Avec npm :
+
+```bash
+npm ci
+npm run build
+```
+
+Sans npm local, via Docker :
+
+```bash
+docker build --target build -t nuitinfo-build:local .
+docker run --rm -v "$PWD/dist:/out" nuitinfo-build:local \
+  sh -c 'cp -r /app/dist/. /out/'
+```
+
+`npm run build` (`vue-tsc --noEmit && vite build`) produit `dist/` : `index.html` et `assets/`.
+
+### 2. Uploader via SFTP
+
+Dans le dossier du sous-domaine `2026` de l'espace SFTP (qui correspond à `/srv/hosting/workspaces/nuitinfo/subdomain/2026`) :
+
+1. Uploader le **contenu** de `dist/` (`index.html` + `assets/`), **pas le dossier `dist` lui-même** — c'est la cause du `403 Forbidden` : nginx cherche `index.html` à la racine, pas dans un sous-dossier `dist/`.
+2. Uploader `docker-compose.hosting.yml` **en le renommant `docker-compose.yml`** sur le serveur.
+3. Le dossier `nginx.conf` laissé par une tentative précédente peut rester : il n'est plus monté. Si tu veux l'utiliser, supprime d'abord ce dossier puis uploades le fichier `nginx.conf`, et réajoute la ligne de montage dans le compose.
+
+`container_name: nuitinfo-2026` ne doit pas être modifié : il est lié au dashboard. Les autres contraintes (labels Caddy, `hosting_web`, `hosting-nuitinfo.slice`, `TZ`) sont conservées telles quelles.
+
+### 3. Appliquer et vérifier
+
+Cliquer sur « Appliquer » dans le dashboard, puis ouvrir `https://2026.nuitinfo.theredcorp.dedyn.io`. Pour une mise à jour : reconstruire `dist/`, renvoyer son contenu, réappliquer si le compose a changé. Les anciens fichiers `assets/` peuvent rester : le nouvel `index.html` référence les nouveaux noms de fichiers.
+
+Ce compose n'est pas fait pour tourner en local (réseau et slice systemd propres à l'hébergeur) : utiliser `docker-compose.yml` ou `docker-compose.dev.yml`.
+
 ## Organisation du repository
 
 ```text
@@ -99,6 +140,9 @@ Le site est alors disponible sur `http://localhost`.
 ├── Dockerfile            # Build multi-stage : npm ci + npm run build dans le conteneur
 ├── .dockerignore         # Exclusions du contexte de build
 ├── docker-compose.yml    # Orchestration locale (port 80, réseau bridge)
+├── docker-compose.dev.yml    # Serveur Vite avec hot-reload (développement)
+├── docker-compose.hosting.yml # Compose à uploader en docker-compose.yml chez l'hébergeur
+├── nginx.conf            # Config nginx optionnelle (try_files + cache assets)
 ├── src/                  # Code source Vue + TypeScript
 │   ├── components/       # Scènes du musée et illustrations SVG
 │   ├── App.vue
