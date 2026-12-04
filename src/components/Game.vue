@@ -23,13 +23,6 @@ interface ChatMsg {
   text: string
 }
 
-/* Menu temporaire de test : la navigation définitive entre les jeux viendra plus tard. */
-const games: { id: GameId; label: string }[] = [
-  { id: 'roulette', label: 'Roulette' },
-  { id: 'plinko', label: 'Plinko' },
-  { id: 'slots', label: 'Machine à sous' },
-]
-
 const selectedGame = ref<GameId>(props.initialGame ?? 'roulette')
 
 /* Solde unique du casino (guichet + jeux) : vit dans useCasinoBalance
@@ -195,21 +188,6 @@ watch(balance, (value) => {
     </header>
 
     <div class="casino__bar">
-      <div class="casino__menu" role="group" aria-label="Choix du jeu">
-        <!-- TODO : menu temporaire de test — navigation définitive à venir -->
-        <p class="casino__menu-note" aria-hidden="true">Menu de test</p>
-        <button
-          v-for="game in games"
-          :key="game.id"
-          class="menu-game"
-          type="button"
-          :aria-pressed="selectedGame === game.id"
-          @click="selectedGame = game.id"
-        >
-          {{ game.label }}
-        </button>
-      </div>
-
       <p class="balance">
         <svg class="icon icon--gold" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 3h12l4 6-10 12L2 9z" />

@@ -319,6 +319,77 @@
   text-align: center;
 }
 
+/* --- Roue --- */
+.wheel-wrap {
+  position: relative;
+  width: min(100%, 420px);
+  margin: 0 auto;
+}
+
+.wheel {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.wheel__rotor {
+  transform-box: view-box;
+  transform-origin: 0 0; /* le centrage est fait dans le transform lui-même */
+  will-change: transform;
+}
+
+.wheel__outer {
+  fill: #15130f;
+  stroke: #8e8068;
+  stroke-width: 1.5;
+}
+
+.wheel__inner-ring {
+  fill: none;
+  stroke: var(--gold-deep);
+  stroke-width: 2;
+}
+
+.wheel__seg {
+  stroke: #1c1a17;
+  stroke-width: 2;
+}
+
+.wheel__peg {
+  fill: var(--gold);
+}
+
+.wheel__label {
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.wheel__hub {
+  fill: #1c1a17;
+  stroke: var(--gold);
+  stroke-width: 2;
+}
+
+.wheel__hub-dot {
+  fill: var(--gold);
+}
+
+.wheel-pointer {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  transform: translateX(-50%);
+  border-top: 18px solid var(--gold);
+  border-right: 11px solid transparent;
+  border-left: 11px solid transparent;
+  filter: drop-shadow(0 2px 2px rgba(28, 26, 23, 0.45));
+}
+
 /* --- Plinko --- */
 .plinko-wrap {
   width: min(100%, 460px);
