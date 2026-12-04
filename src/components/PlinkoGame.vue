@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 interface GameResult {
   outcome: 'win' | 'lose'
@@ -20,7 +20,9 @@ const ROWS = 8
 const GAP = 36
 const TOP = 64
 const CX = 200
-const STEP_MS = 150
+const SETTLE_Y = 368
+/* Gravité (unités SVG / s²) : la bille accélère réellement en descendant. */
+const GRAVITY = 1900
 
 /* Multiplicateurs = remboursement total de la mise (points fictifs) */
 const MULTS = [10, 4, 1.5, 0.7, 0.3, 0.7, 1.5, 4, 10] as const
@@ -65,7 +67,9 @@ const hitBucket = ref<number | null>(null)
 const status = ref('Choisissez votre mise, puis lâchez la bille.')
 const drops = ref(0)
 const best = ref<number | null>(null)
-let stepTimer: ReturnType<typeof setTimeout> | undefined
+let raf = 0
+let settleTimer: ReturnType<typeof setTimeout> | undefined
+let reduceMotion = false
 
 const canDrop = computed(() => !isDropping.value && props.balance >= stake.value)
 
@@ -76,11 +80,25 @@ const boardAriaLabel = computed(() => {
   return 'Planche de plinko prête.'
 })
 
+onMounted(() => {
+  reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+})
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(raf)
+  clearTimeout(settleTimer)
+})
+
 function selectStake(value: number) {
   if (isDropping.value || stake.value === value) return
   if (props.balance < value) return
   stake.value = value
   status.value = `Mise sélectionnée : ${value} points par bille.`
+}
+
+/* Temps de chute pour parcourir dy avec une vitesse initiale vy0 sous gravité. */
+function fallTime(dy: number, vy0: number): number {
+  return (-vy0 + Math.sqrt(Math.max(0, vy0 * vy0 + 2 * GRAVITY * dy))) / GRAVITY
 }
 
 function drop() {
@@ -91,32 +109,92 @@ function drop() {
   emit('drop', stake.value)
   status.value = 'La bille descend…'
 
-  /* Trajectoire : à chaque rangée, déviation gauche/droite (50/50). */
-  const offsets: number[] = []
+  /* Les déviations gauche/droite (50/50 à chaque clou) sont tirées au sort
+     à l'avance : l'aléatoire des gains reste équitable, la physique ne fait
+     que l'animer. */
+  const path: number[] = []
   let rights = 0
   for (let i = 1; i <= ROWS; i++) {
     if (Math.random() < 0.5) rights++
-    offsets.push(200 + (2 * rights - i) * (GAP / 2))
+    path.push(200 + (2 * rights - i) * (GAP / 2))
+  }
+  const bucketIndex = rights
+
+  if (reduceMotion) {
+    ball.value = { x: buckets[bucketIndex].cx, y: SETTLE_Y }
+    hitBucket.value = bucketIndex
+    finish(bucketIndex)
+    return
   }
 
-  const positions = offsets.map((x, i) => ({ x, y: 46 + (i + 1) * GAP }))
-  let step = 0
-  ball.value = { x: CX, y: 46 }
+  /* Physique segment par segment : chute accélérée, rebond amorti sur chaque
+     clou, dérive horizontale en ease-out avec une légère oscillation. */
+  let x0 = CX
+  let y0 = 46
+  let vy0 = 60
+  let seg = 0
+  let bounced = false
+  let wob = 1.5 + Math.random() * 3
+  let segStart = performance.now()
+  const tSeg = () => {
+    const targetY = seg < ROWS ? TOP + seg * GAP : SETTLE_Y
+    return fallTime(targetY - y0, vy0)
+  }
+  let duration = fallTime(TOP - y0, vy0)
+  ball.value = { x: x0, y: y0 }
 
-  const advance = () => {
-    if (step < positions.length) {
-      ball.value = positions[step]
-      step++
-      stepTimer = setTimeout(advance, STEP_MS)
+  const frame = (now: number) => {
+    const targetX = seg < ROWS ? path[seg] : buckets[bucketIndex].cx
+    const targetY = seg < ROWS ? TOP + seg * GAP : SETTLE_Y
+    const u = Math.min(1, (now - segStart) / duration)
+    const ease = 1 - (1 - u) * (1 - u)
+    const t = u * duration
+    const wobble = Math.sin(u * Math.PI) * wob
+
+    ball.value = {
+      x: x0 + (targetX - x0) * ease + wobble,
+      y: y0 + vy0 * t + 0.5 * GRAVITY * t * t,
+    }
+
+    if (u < 1) {
+      raf = requestAnimationFrame(frame)
       return
     }
-    /* La bille repose dans sa case. */
-    const k = rights
-    hitBucket.value = k
-    ball.value = { x: buckets[k].cx, y: 368 }
-    stepTimer = setTimeout(() => finish(k), 350)
+
+    /* Impact */
+    const vyImpact = vy0 + GRAVITY * duration
+    x0 = targetX
+    y0 = targetY
+
+    if (seg < ROWS) {
+      /* Rebond amorti sur le clou, d'intensité aléatoire : le rythme varie. */
+      vy0 = -vyImpact * (0.08 + Math.random() * 0.18)
+      seg++
+      wob = 1.5 + Math.random() * 3
+      duration = fallTime((seg < ROWS ? TOP + seg * GAP : SETTLE_Y) - y0, vy0)
+      segStart = now
+      raf = requestAnimationFrame(frame)
+      return
+    }
+
+    if (!bounced && vyImpact > 90) {
+      /* Petit rebond dans la case avant de se reposer. */
+      bounced = true
+      vy0 = -vyImpact * 0.26
+      wob = 0
+      duration = fallTime(0, vy0)
+      segStart = now
+      raf = requestAnimationFrame(frame)
+      return
+    }
+
+    /* Repos. */
+    ball.value = { x: buckets[bucketIndex].cx, y: SETTLE_Y }
+    hitBucket.value = bucketIndex
+    settleTimer = setTimeout(() => finish(bucketIndex), 300)
   }
-  stepTimer = setTimeout(advance, STEP_MS)
+
+  raf = requestAnimationFrame(frame)
 }
 
 function finish(bucket: number) {
@@ -136,8 +214,6 @@ function finish(bucket: number) {
 
   isDropping.value = false
 }
-
-onBeforeUnmount(() => clearTimeout(stepTimer))
 </script>
 
 <template>
