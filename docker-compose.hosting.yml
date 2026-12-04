@@ -1,0 +1,43 @@
+# docker-compose.hosting.yml — compose à déposer dans le dossier du
+# sous-domaine 2026 de l'espace SFTP, puis à appliquer depuis le dashboard.
+#
+# Calqué sur EXEMPLE FONCTIONNEL/docker-compose.yml (fonctionnel chez
+# l'hébergeur) : nginx:alpine sert le dossier du sous-domaine en lecture seule.
+# La configuration nginx par défaut suffit (index.html + assets) ; le fichier
+# nginx.conf du dépôt reste disponible en option, mais n'est plus monté :
+# s'il manque sur le serveur, Docker créerait un dossier à sa place et le
+# conteneur resterait bloqué à l'état "Created".
+#
+# Contraintes conservées telles quelles (ne PAS changer container_name, il est
+# lié au dashboard) :
+#   - image nginx:alpine, container_name nuitinfo-2026, restart unless-stopped ;
+#   - cgroup_parent hosting-nuitinfo.slice ;
+#   - labels Caddy (2026.nuitinfo.theredcorp.dedyn.io + reverse proxy) ;
+#   - réseau externe hosting_web, TZ Europe/Paris.
+#
+# Le build se fait à part : `npm run build` produit dist/. On upload le
+# CONTENU de dist/ (index.html + assets/) à la racine du dossier servi.
+#
+# Fichiers à uploader dans /srv/hosting/workspaces/nuitinfo/subdomain/2026 :
+#   - index.html et assets/  (contenu de dist/)
+#   - docker-compose.yml     (renommer ce fichier lors de l'envoi)
+
+services:
+  site:
+    image: nginx:alpine
+    container_name: nuitinfo-2026
+    labels:
+      caddy: 2026.nuitinfo.theredcorp.dedyn.io
+      caddy.reverse_proxy: "{{upstreams 80}}"
+    restart: unless-stopped
+    cgroup_parent: hosting-nuitinfo.slice
+    networks:
+      - hosting_web
+    volumes:
+      - /srv/hosting/workspaces/nuitinfo/subdomain/2026:/usr/share/nginx/html:ro
+    environment:
+      - TZ=Europe/Paris
+
+networks:
+  hosting_web:
+    external: true
