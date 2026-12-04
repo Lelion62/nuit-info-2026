@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import LegalNotices from './components/LegalNotices.vue'
 import MuseumExterior from './components/MuseumExterior.vue'
 import MuseumHall from './components/MuseumHall.vue'
 import Game from './components/Game.vue'
@@ -133,5 +134,7 @@ onBeforeUnmount(() => {
 
       <div class="experience__veil" aria-hidden="true"></div>
     </div>
+
+    <LegalNotices />
   </main>
 </template>

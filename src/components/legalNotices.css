@@ -1,0 +1,210 @@
+/* ============================================================
+   Mentions légales : déclenchement discret + fenêtre de charte.
+   Indépendant des scènes : le bouton reste accessible dehors
+   comme dans le hall ; la fenêtre est téléportée dans <body>.
+   ============================================================ */
+
+/* Déclenchement : même langage visuel que les chemins du hall. */
+.legal-trigger {
+  position: fixed;
+  z-index: 60;
+  bottom: 16px;
+  left: 16px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--gold-deep, #b08d57);
+  border-radius: 2px;
+  background: rgba(28, 26, 23, 0.78);
+  color: var(--ivory, #f7f4ec);
+  font-family: var(--font-body, Inter, system-ui, sans-serif);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.legal-trigger:hover {
+  background: var(--gold, #d4af6a);
+  color: var(--ink, #1c1a17);
+}
+
+.legal-trigger:focus-visible {
+  outline: 2px solid var(--gold, #d4af6a);
+  outline-offset: 3px;
+}
+
+/* Le défilement du musée est suspendu pendant la consultation. */
+body.has-modal {
+  overflow: hidden;
+}
+
+/* Fenêtre : voile anthracite + panneau ivoire clair (charte). */
+.legal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(28, 26, 23, 0.72);
+  animation: legal-in 250ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@keyframes legal-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.legal__veil {
+  position: absolute;
+  inset: 0;
+}
+
+.legal__panel {
+  position: relative;
+  width: min(100%, 640px);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid #d8cdb8;
+  border-radius: 8px;
+  background: #fffdf8;
+  box-shadow: 0 12px 32px rgba(28, 26, 23, 0.1);
+  color: #33302b;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.legal__panel:focus {
+  outline: none;
+}
+
+.legal__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #8e8068;
+  border-radius: 2px;
+  background: transparent;
+  color: #33302b;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.legal__close:hover {
+  background: #ede7d9;
+}
+
+.legal__close:focus-visible {
+  outline: 2px solid #7a5a2e;
+  outline-offset: 3px;
+}
+
+.legal__close-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.legal__kicker {
+  margin: 0 0 6px;
+  color: #7a5a2e;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.legal__title {
+  margin: 0;
+  color: #1c1a17;
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.12;
+}
+
+.legal__update {
+  margin: 6px 0 0;
+  color: #5a554c;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.legal__section {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid #d8cdb8;
+}
+
+.legal__section h3 {
+  margin: 0 0 8px;
+  color: #1c1a17;
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.legal__section p {
+  margin: 0 0 12px;
+}
+
+.legal__section p:last-child {
+  margin-bottom: 0;
+}
+
+.legal__section strong {
+  color: #1c1a17;
+  font-weight: 600;
+}
+
+.legal__section a {
+  color: #7a5a2e;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.legal__section a:hover {
+  color: #4e3a18;
+}
+
+.legal__section a:focus-visible {
+  outline: 2px solid #7a5a2e;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+@media (max-width: 480px) {
+  .legal-trigger {
+    bottom: 12px;
+    left: 12px;
+    min-height: 44px;
+  }
+
+  .legal {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .legal {
+    animation-duration: 0.01ms;
+  }
+}
