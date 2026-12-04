@@ -3,7 +3,6 @@
   --ivory: #f7f4ec;
   --gold: #d4af6a;
   --gold-deep: #b08d57;
-  --bronze: #7a5a2e;
   --wine: #6e2a3a;
   --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --font-body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -17,6 +16,22 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior: none;
+  overscroll-behavior-y: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+body {
+  overscroll-behavior: none;
+  overscroll-behavior-y: none;
 }
 
 body {
@@ -31,18 +46,56 @@ button {
   font: inherit;
 }
 
-.scene,
-.hall-section {
-  position: relative;
-  width: 100%;
+/* Trajet : la page défile, la scène reste fixe et "avance" dans le musée */
+.experience {
+  height: 220svh;
+}
+
+.experience__stage {
+  position: sticky;
+  top: 0;
   height: 100svh;
   min-height: 560px;
   overflow: hidden;
+  background: var(--ink);
 }
 
+.scene-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+}
+
+.scene-layer[inert] {
+  pointer-events: none;
+}
+
+.scene-layer--exterior {
+  transform: scale(calc(1 + var(--p) * 0.85));
+  transform-origin: 50% 62%;
+  opacity: calc(1 - var(--p) * 1.35);
+}
+
+.scene-layer--hall {
+  opacity: calc((var(--p) - 0.3) / 0.7);
+  transform: scale(calc(1.25 - var(--p) * 0.25));
+}
+
+.experience__veil {
+  position: absolute;
+  inset: 0;
+  background: #0b0a09;
+  opacity: calc(var(--veil) * 0.3);
+  pointer-events: none;
+}
+
+.scene,
 .hall {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 
 .scene > svg,
@@ -74,6 +127,98 @@ button {
     rgba(28, 26, 23, 0.05) 40%,
     rgba(28, 26, 23, 0.72) 100%
   );
+}
+
+/* ============================================================
+   Avant-plan urbain : trottoir, parking, arbres, lampadaires
+   ============================================================ */
+.street-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  /* Parallaxe avant : la rue descend et grossit plus vite que la façade */
+  transform: translateY(calc(var(--p) * 22%)) scale(calc(1 + var(--p) * 0.35));
+  opacity: calc(1 - var(--p) * 1.8);
+}
+
+.street-tree,
+.street-lamp {
+  pointer-events: auto;
+}
+
+.street-tree__crown {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.street-tree__rim,
+.street-lamp__halo,
+.street-lamp__pool {
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.street-lamp__halo {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+/* Survol décoratif : le lampadaire s'intensifie, le feuillage s'éclaire */
+.street-tree:hover .street-tree__rim {
+  opacity: 0.4;
+}
+
+.street-lamp:hover .street-lamp__halo {
+  transform: scale(1.12);
+}
+
+.street-lamp:hover .street-lamp__pool {
+  opacity: 0.78;
+}
+
+@keyframes street-sway {
+  from {
+    transform: rotate(-0.8deg);
+  }
+  to {
+    transform: rotate(0.8deg);
+  }
+}
+
+@keyframes street-pulse {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes facade-twinkle {
+  0%,
+  100% {
+    opacity: calc(var(--o, 0.6) * 0.45);
+  }
+  50% {
+    opacity: var(--o, 0.6);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .street-tree__crown {
+    animation: street-sway 8s ease-in-out infinite alternate;
+  }
+
+  .street-lamp__halo {
+    animation: street-pulse 7s ease-in-out infinite;
+  }
+
+  .facade-star--twinkle {
+    animation: facade-twinkle 6s ease-in-out infinite;
+  }
 }
 
 .scene__copy {
@@ -113,66 +258,43 @@ h2 {
   font-size: clamp(2rem, 5vw, 3.25rem);
 }
 
-.scene__lead {
-  margin: 0 auto;
-  max-width: 42ch;
-  color: var(--ivory);
-  font-size: clamp(1rem, 2vw, 1.25rem);
-  line-height: 1.6;
-  opacity: 0.9;
-}
-
-/* Portes cliquables : vraies cibles accessibles */
-.door {
+/* Zones de clic dessinées dans le même espace SVG que la façade */
+.door-hits {
   position: absolute;
+  inset: 0;
   z-index: 3;
-  top: 62%;
-  width: 7.5%;
-  height: 18%;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 2px;
-  background: rgba(212, 175, 106, 0.02);
+  width: 100%;
+  height: 100%;
+}
+
+.door-hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 3;
   cursor: pointer;
-  transition: background-color 200ms ease, border-color 200ms ease;
+  transition: fill 200ms ease, stroke 200ms ease;
 }
 
-.door--left {
-  left: 42.5%;
+.door-hit:hover,
+.door-hit:focus-visible {
+  fill: rgba(212, 175, 106, 0.16);
+  stroke: var(--gold);
+  outline: none;
 }
 
-.door--right {
-  left: 50%;
-}
-
-.door:hover,
-.door:focus-visible {
-  background: rgba(212, 175, 106, 0.14);
-  border-color: var(--gold);
-}
-
-.door:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 3px;
-}
-
-.door__hint {
-  position: absolute;
-  bottom: -34px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: var(--gold);
-  font-size: 0.75rem;
+.door-hint {
+  fill: var(--gold);
+  font-family: var(--font-body);
+  font-size: 18px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
+  letter-spacing: 3px;
   opacity: 0;
+  pointer-events: none;
   transition: opacity 200ms ease;
 }
 
-.door:hover .door__hint,
-.door:focus-visible .door__hint {
+.door-hits:hover .door-hint,
+.door-hits:focus-within .door-hint {
   opacity: 1;
 }
 
@@ -205,13 +327,18 @@ h2 {
   transition: opacity 1200ms ease, transform 1200ms ease;
 }
 
-.hall-section.is-entered .hall > svg {
-  opacity: 1;
-  transform: scale(1);
+@keyframes hall-breathe {
+  0%,
+  100% {
+    opacity: 0.82;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
-.scene__copy--hall {
-  top: 8%;
+.hall-breathe {
+  animation: hall-breathe 7s ease-in-out infinite;
 }
 
 .path {
@@ -224,7 +351,7 @@ h2 {
   background: rgba(28, 26, 23, 0.78);
   color: var(--ivory);
   cursor: pointer;
-  transition: background-color 200ms ease, color 200ms ease, transform 200ms ease;
+  transition: background-color 200ms ease, color 200ms ease;
 }
 
 .path:hover,
@@ -290,22 +417,6 @@ h2 {
     font-size: clamp(2.5rem, 12vw, 3.5rem);
   }
 
-  .scene__lead {
-    font-size: 1rem;
-  }
-
-  .door {
-    width: 24%;
-  }
-
-  .door--left {
-    left: 26%;
-  }
-
-  .door--right {
-    left: 50%;
-  }
-
   .path {
     padding: 8px 12px;
   }
@@ -337,24 +448,23 @@ h2 {
   }
 }
 
-/* Très petits écrans : les deux escaliers doivent rester séparés. */
-@media (max-width: 360px) {
-  .path {
-    padding: 8px;
-  }
-
-  .path--left {
-    left: 2%;
-  }
-
-  .path--right {
-    right: 2%;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .scene-layer--exterior,
+  .scene-layer--hall,
+  .street-art {
+    transform: none;
+  }
+
+  .hall-breathe {
+    animation: none;
+  }
+
+  .experience__veil {
+    opacity: 0;
   }
 
   *,
@@ -372,11 +482,10 @@ h2 {
   transition-duration: 1100ms;
 }
 
-/* Le point de visée est calculé en JS d'après la géométrie réelle du SVG
-   (voir MuseumHall.vue) ; les valeurs de repli valent pour un écran 16:9. */
+/* Le bas de l'escalier gauche (22 % ; 88 %) est amené au centre
+   de l'écran pendant le zoom. */
 .hall-section .hall.is-entering > svg {
-  transform: translate(var(--hall-zoom-tx, 95%), var(--hall-zoom-ty, -129%))
-    scale(var(--hall-zoom-scale, 3.4));
+  transform: translate(95%, -129%) scale(3.4);
 }
 
 .hall.is-entering .scene__copy,
@@ -442,4 +551,128 @@ body.is-immersive {
     animation-delay: 0ms;
     animation-duration: 0.01ms;
   }
+}
+
+/* ============================================================
+   Parcours vers le labyrinthe : escalier → allée → tableau
+   Durées forcées (!important) pour passer sous la règle globale
+   « mouvement réduit » : le parcours est déclenché par une action
+   utilisateur et reste annulable à tout moment via Échap.
+   ============================================================ */
+.hall .gallery-art {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 1;
+  transform: none;
+  will-change: transform, opacity;
+}
+
+/* Fondu d'apparition de l'allée (porté par <Transition>) */
+.gallery-fade-enter-active {
+  transition: opacity 800ms ease !important;
+}
+
+.gallery-fade-enter-from {
+  opacity: 0;
+}
+
+.gallery-fade-leave-active {
+  transition: opacity 300ms ease !important;
+}
+
+.gallery-fade-leave-to {
+  opacity: 0;
+}
+
+/* Le zoom s'applique en coordonnées SVG, centré sur le tableau (800×432),
+   quel que soit le cadrage « slice » de l'écran. */
+.gallery-scene {
+  transform: scale(1);
+  transform-box: view-box;
+  transform-origin: 800px 432px;
+}
+
+.gallery-breathe {
+  opacity: 0.55;
+}
+
+/* 1 — Zoom vers l'escalier gauche (1,2 s) : uniquement le SVG du hall */
+.hall.journey-1 > .hall-art {
+  transform: translate(95%, -129%) scale(3.4);
+  transition: transform 1200ms cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+}
+
+/* 2 — Le hall se détend puis s'éteint… */
+.hall.journey-2 > .hall-art {
+  transform: scale(1.04);
+  transition: transform 1200ms cubic-bezier(0.22, 0.61, 0.36, 1) !important,
+    opacity 800ms ease !important;
+}
+
+/* …et il reste éteint pendant toutes les phases suivantes (2→5). */
+.hall[class*='journey-']:not(.journey-0):not(.journey-1):not(.journey-right-1) > .hall-art {
+  opacity: 0;
+}
+
+.hall.journey-2 .gallery-scene,
+.hall.journey-right-2 .gallery-scene {
+  transform: scale(1.06);
+}
+
+/* 3 — Approche progressive du tableau (1,3 s), fin douce */
+.hall.journey-3 .gallery-scene,
+.hall.journey-right-3 .gallery-scene {
+  transform: scale(1.3);
+  transition: transform 1300ms cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+}
+
+/* 4 — Ralenti devant le tableau (~1 s), l'œuvre s'éclaire */
+.hall.journey-4 .gallery-scene,
+.hall.journey-right-4 .gallery-scene {
+  transform: scale(1.36);
+  transition: transform 1000ms ease-in-out !important;
+}
+
+.hall.journey-4 .gallery-breathe,
+.hall.journey-right-4 .gallery-breathe {
+  opacity: 0.95;
+  transition: opacity 900ms ease !important;
+}
+
+/* 5 — Zoom final sur le tableau (0,6 s) puis ouverture du jeu */
+.hall.journey-5 .gallery-scene,
+.hall.journey-right-5 .gallery-scene {
+  transform: scale(2.8);
+  transition: transform 600ms cubic-bezier(0.45, 0, 0.8, 0.4) !important;
+}
+
+/* Pendant le parcours : chemins, titres et voile s'effacent */
+.hall[class*='journey-']:not(.journey-0) .scene__copy,
+.hall[class*='journey-']:not(.journey-0) .scene__veil,
+.hall[class*='journey-']:not(.journey-0) .path {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease !important;
+}
+
+/* ============================================================
+   Parcours vers le casino (escalier droit) : miroir exact du
+   parcours gauche, le zoom porte sur l'escalier opposé.
+   ============================================================ */
+
+/* 1R — Zoom vers l'escalier droit (1,2 s) */
+.hall.journey-right-1 > .hall-art {
+  transform: translate(-95%, -129%) scale(3.4);
+  transition: transform 1200ms cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+}
+
+/* 2R — Le hall se détend puis s'éteint, comme côté gauche */
+.hall.journey-right-2 > .hall-art {
+  transform: scale(1.04);
+  transition: transform 1200ms cubic-bezier(0.22, 0.61, 0.36, 1) !important,
+    opacity 800ms ease !important;
 }
